@@ -1,0 +1,20 @@
+{
+  "name": "annotated",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Annotated — a Chrome sidebar extension for clipping and annotating media from anywhere on the web",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:extension": "npm run dev --workspace @annotated/extension",
+    "build:extension": "npm run build --workspace @annotated/extension",
+    "dev:web": "npm run dev --workspace @annotated/web",
+    "build:web": "npm run build --workspace @annotated/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
