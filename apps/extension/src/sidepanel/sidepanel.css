@@ -116,6 +116,63 @@ body {
   cursor: not-allowed;
 }
 
+/* --- Auth (Phase 1). Same placeholder status as everything above. --- */
+
+.panel__account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.panel__avatar {
+  border-radius: 999px;
+  flex: none;
+}
+
+.panel__name {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel__link {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.panel__error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  /* No red token exists yet and inventing one is design work. The border and placement
+     carry the signal until the real design lands. */
+  color: var(--fg);
+  background: var(--card);
+}
+
+.auth__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.auth__button {
+  align-self: stretch;
+  text-align: center;
+}
+
 .card {
   border: 1px solid var(--line);
   border-radius: 8px;

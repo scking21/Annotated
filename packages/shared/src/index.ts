@@ -3,3 +3,4 @@
 // does NOT work here — Turbopack takes it literally and reports the module as empty.
 export * from './source'
 export * from './limits'
+export * from './auth'

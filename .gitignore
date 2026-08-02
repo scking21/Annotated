@@ -6,6 +6,10 @@ out/
 *.log
 .env
 .env.local
+
+# Extension signing key. The public half is committed in manifest.config.ts (it only
+# pins the extension ID); this is the private half, needed to publish to the Web Store.
+key.pem
 .DS_Store
 .vite/
 *.tsbuildinfo

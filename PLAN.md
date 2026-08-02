@@ -63,9 +63,14 @@ Monorepo scaffold, and a side panel that opens and knows what page you're on.
 
 ### Phase 1 — Auth
 
-- X (Twitter) and Google OAuth via `chrome.identity.launchWebAuthFlow` with a hosted
-  callback route in `apps/web`
-- Session persistence across browser restarts, token in `chrome.storage.session`
+- X (Twitter) and Google OAuth via Supabase Auth, driven from the panel with
+  `chrome.identity.launchWebAuthFlow`. The callback is Supabase's own; `apps/web` is not
+  involved.
+- PKCE flow (supabase-js v2's default) — the redirect returns `?code=`, exchanged via
+  `exchangeCodeForSession`. Not the deprecated implicit `#access_token` form.
+- Session persistence across browser restarts, stored via a `chrome.storage.local`
+  adapter. `chrome.storage.session` is in-memory and cleared on restart, so it cannot
+  satisfy the persistence requirement on its own — see the Phase 1 handoff.
 - Sign-out returns the side panel to the auth screen
 - No email/password path anywhere in the codebase
 
@@ -133,14 +138,18 @@ and so on through Phase 6.
 
 ## Stack
 
-Decided 2026-08-02.
+Decided 2026-08-02, **revised 2026-08-02 in Phase 1** — see Open Decision #1.
 
 | Layer | Choice | Why |
 |---|---|---|
 | Extension | Vite + CRXJS + React | HMR in the side panel; shares components and types with the web app |
-| Web | Next.js App Router | SSR landing pages, required for social unfurling |
-| Database | Postgres | Relational shape fits users / annotations / follows / comments / claims |
-| Clip worker | Separate Node process (Phase 4) | ffmpeg jobs are long-running; cannot live in a serverless request |
+| Web | Next.js App Router on Vercel | SSR landing pages, required for social unfurling |
+| Auth | Supabase Auth | X and Google are first-class providers; removes a hand-written OAuth broker |
+| Database | Supabase Postgres | Relational shape fits users / annotations / follows / comments / claims. Managed, so nothing to install or operate |
+| Blob storage | Supabase Storage | Clips and recorded audio commentary, served over HTTPS |
+| Clip worker | Undecided (Phase 4) | See Open Decision #2 |
+
+Two services total. Nothing to install locally — no Docker, no Postgres, no `ffmpeg`.
 
 Layout:
 
@@ -149,9 +158,11 @@ Layout:
 ├── CHECKLIST.md
 ├── PLAN.md
 ├── handoffs/
+├── supabase/
+│   └── migrations/    # schema, checked in so a clean checkout reproduces it
 ├── apps/
 │   ├── extension/     # MV3 side panel — the primary surface
-│   ├── web/           # Next.js: landing pages, feed, OAuth callback
+│   ├── web/           # Next.js: landing pages, feed
 │   └── worker/        # Phase 4 — clip extraction and transcoding
 └── packages/
     └── shared/        # types shared across all three
@@ -165,10 +176,32 @@ Layout:
 
 Called out rather than assumed, because getting them wrong is expensive later.
 
-1. ~~**Stack**~~ — resolved above (Phase 0).
+1. ~~**Stack**~~ — resolved above. **Reopened and reversed in Phase 1.**
+
+   Phase 0 closed this as "Postgres + a hand-rolled OAuth broker." That was decided
+   against no stated constraint: re-reading the bounty page directly confirms it names
+   **no stack, no database, no hosting, and no tooling** — only two limits (90s, 240p)
+   and one judging criterion, *"the cleanest, most complete execution wins."*
+
+   Measured against *cleanest*, hand-writing an OAuth broker is the wrong trade. It meant
+   owning PKCE, code-for-token exchange, a sessions table, token hashing, refresh
+   rotation, and an open-redirect surface — all to reach a sign-in button that Supabase
+   ships as a configuration screen. Supabase supports **X / Twitter (OAuth 2.0)** and
+   Google as first-class providers and documents the Chrome-extension flow, so the
+   extension ID never enters either provider's app config.
+
+   Two corrections worth recording, since both were assumptions Phase 0 carried:
+   - **Docker was never a requirement.** It only ever surfaced as a way to run a *local*
+     Postgres, which a managed database makes moot.
+   - **`ffmpeg` was never a requirement either** — it is one implementation of the 240p
+     rule, not the rule itself. See #2.
+
 2. **Clip extraction toolchain** — deliberately unspecified. The constraints are fixed
    (90s, 240p, server-side, async); the implementation is a Phase 4 decision to make with
-   the ToS question in view. Note `ffmpeg` is **not currently installed** on this machine.
+   the ToS question in view. Candidates: `ffmpeg` in a small container, or a hosted
+   transcoder (Cloudflare Stream, Mux) that enforces resolution and duration for us.
+   **Nothing needs installing locally under either option**, so this does not block
+   earlier phases.
 3. **Unextractable sources** — Spotify-exclusive and DRM podcasts. Unsupported, or
    timestamped-deeplink fallback?
 4. **Claim resolution policy** — auto-takedown, flag, or review queue.

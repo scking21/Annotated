@@ -1,19 +1,50 @@
 import { useState } from 'react'
 import { clipModeFor, detectSource, sourceLabel, type DetectedSource } from '@annotated/shared'
 import { useActiveTab } from './useActiveTab'
+import { useSession } from './auth/useSession'
+import { AuthScreen } from './AuthScreen'
 import './sidepanel.css'
 
 /**
- * Phase 0 side panel.
+ * The side panel.
  *
- * Scope is deliberately narrow: prove the sidebar is a real, working surface that knows
- * what page the user is on, and can accept a pasted URL as an alternative source. No
- * auth, no clipping, no publish — those are Phases 1, 2 and 4.
+ * Phase 1 puts an auth gate in front of the Phase 0 source-detection UI. Everything past
+ * the gate is unchanged; the panel still reads the active tab, still classifies it, and
+ * still accepts a pasted URL. Clipping and publish are Phases 2 and 4.
  *
  * Styling here is placeholder only. Visual design is being produced separately in
  * Claude Design and will replace `sidepanel.css` wholesale.
  */
 export function SidePanel() {
+  const { status, user, error, pending, signIn, signOut } = useSession()
+
+  // `unknown` is not `signedOut`. Reading the stored session is asynchronous, and
+  // rendering the auth screen during that window would flash a sign-in prompt at someone
+  // who is already signed in, every single time they open the panel.
+  if (status === 'unknown') {
+    return (
+      <main className="panel">
+        <p className="panel__muted">Loading…</p>
+      </main>
+    )
+  }
+
+  if (status === 'signedOut' || !user) {
+    return <AuthScreen onSignIn={signIn} pending={pending} error={error} />
+  }
+
+  return <ClipPanel user={user} onSignOut={signOut} error={error} />
+}
+
+function ClipPanel({
+  user,
+  onSignOut,
+  error,
+}: {
+  user: NonNullable<ReturnType<typeof useSession>['user']>
+  onSignOut: () => void
+  error: string | null
+}) {
   const { source: tabSource, loading } = useActiveTab()
   const [pasted, setPasted] = useState('')
 
@@ -26,8 +57,22 @@ export function SidePanel() {
     <main className="panel">
       <header className="panel__header">
         <h1 className="panel__brand">Annotated</h1>
-        <p className="panel__phase">Phase 0 — foundation</p>
+        <div className="panel__account">
+          {user.avatarUrl && (
+            <img className="panel__avatar" src={user.avatarUrl} alt="" width={24} height={24} />
+          )}
+          <span className="panel__name">{user.handle ? `@${user.handle}` : user.displayName}</span>
+          <button className="panel__link" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
       </header>
+
+      {error && (
+        <p className="panel__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="panel__section">
         <h2 className="panel__label">Current page</h2>
