@@ -16,8 +16,13 @@ import { createClient, type SupportedStorage } from '@supabase/supabase-js'
  *    navigated; `launchWebAuthFlow` hands us the redirect URL as a return value instead.
  *    Leaving it on makes supabase-js parse the panel's own static URL on every mount.
  *
- * `flowType` is left at the v2 default of `pkce`, which is why sign-in exchanges a `code`
- * rather than reading tokens out of a fragment. See `auth/signIn.ts`.
+ * 3. `flowType: 'pkce'` — set explicitly, and checked against the installed package
+ *    rather than assumed. supabase-js 2.111.0's DEFAULT_AUTH_OPTIONS is
+ *    `flowType: 'implicit'`, which returns tokens in a URL fragment and makes
+ *    `exchangeCodeForSession` find nothing to exchange. PKCE is the better choice for an
+ *    extension anyway — the authorization code is useless without the verifier held in
+ *    our own storage — but the point of naming it here is that sign-in breaks silently if
+ *    this default ever moves again. See `auth/signIn.ts`.
  */
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -77,5 +82,6 @@ export const supabase = createClient(url, anonKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
+    flowType: 'pkce',
   },
 })

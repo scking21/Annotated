@@ -18,9 +18,11 @@ import { supabase } from '../../lib/supabase'
  *   3. Exchange the returned `code` for a session, which persists via the
  *      `chrome.storage.local` adapter.
  *
- * Step 3 is a `code`, not a `#access_token`, because supabase-js v2 defaults to PKCE. The
- * implicit fragment form is deprecated, and reading tokens out of a URL fragment when the
- * library is in PKCE mode silently yields nothing.
+ * Step 3 is a `code`, not a `#access_token`, because the client sets `flowType: 'pkce'`.
+ * That is an explicit choice, not the library default — supabase-js 2.111.0 still
+ * defaults to `implicit`. The two are mutually exclusive: under implicit there is no
+ * `code` to exchange, and under PKCE there is no fragment to read. If sign-in ever
+ * completes consent and then fails here, check `flowType` in `lib/supabase.ts` first.
  */
 
 /** Supabase still calls the provider `twitter`; the spec and our types call it `x`. */
