@@ -50,8 +50,13 @@ export function useSession(): SessionState {
     supabase.auth
       .getSession()
       .then(({ data }) => apply(data.session))
-      // A rejected getSession means the stored refresh token is no longer good. Treat it
-      // as signed out rather than surfacing an error the user cannot act on.
+      // A rejected getSession means the stored refresh token is no longer good — revoked,
+      // or expired while the panel sat closed.
+      //
+      // Decided 2026-08-02: fail SILENTLY to the auth screen, with no "your session
+      // expired" notice. Someone who has not opened the panel in a month should just see
+      // a sign-in screen, not an alarm about something they did not do. The cost is that
+      // a mid-task expiry looks abrupt; judged the better trade, and deliberate.
       .catch(() => apply(null))
 
     // Fires on sign-in, sign-out, and token refresh — including refreshes triggered from
