@@ -133,7 +133,19 @@ and the naming will match what you see.
    copy the Client ID; the secret is shown once at creation, so hit *Regenerate* if you
    did not capture it.
 8. Supabase → **Authentication → Sign In / Providers → X (Twitter) (OAuth 2.0)** →
-   enable, paste both, save.
+   enable, paste both, and **turn on "Allow users without an email"**, then save.
+
+> **That toggle is not optional here, and it is a consequence of step 3.** Because we left
+> *Request email from users* off in the X portal, X returns a profile with no email
+> address. With the toggle off, Supabase rejects the sign-in entirely —
+> *"Error getting user email from external provider"* — after consent has already
+> succeeded, which reads like a credential problem and is not one. Google is unaffected:
+> the `email` scope means it always returns one.
+>
+> **Check you pasted X's credentials, not Google's.** Both providers have identically
+> named *Client ID* and *Client Secret* fields, and it is an easy mis-paste. A Google
+> client ID ends in `.apps.googleusercontent.com`; an X OAuth 2.0 client ID is a ~34-char
+> base64 string with no dots, e.g. `SVVhbDhkS0ZlUEtGUlBRUXJXSXo6MTpjaQ`.
 
 > **Residual risk worth knowing.** X has narrowed its free API tier repeatedly. Supabase's
 > own docs do not flag a tier requirement for sign-in, and OAuth 2.0 user-context auth has
