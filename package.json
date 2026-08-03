@@ -12,6 +12,7 @@
     "build:extension": "npm run build --workspace @annotated/extension",
     "dev:web": "npm run dev --workspace @annotated/web",
     "build:web": "npm run build --workspace @annotated/web",
+    "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": {

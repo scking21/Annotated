@@ -7,14 +7,26 @@ import { defineManifest } from '@crxjs/vite-plugin'
  * that the sidebar, not a web app, is the primary surface.
  *
  * Permissions are deliberately minimal:
- *   sidePanel — open the native side panel
- *   tabs      — read the active tab's URL so the panel knows what page you're on
- *   storage   — persist the session across browser restarts
- *   identity  — run OAuth via launchWebAuthFlow; a side panel cannot host a consent
- *               screen itself, since providers refuse a chrome-extension:// origin
+ *   sidePanel    — open the native side panel
+ *   tabs         — read the active tab's URL so the panel knows what page you're on
+ *   storage      — persist the session across browser restarts, and hold a pending clip
+ *   identity     — run OAuth via launchWebAuthFlow; a side panel cannot host a consent
+ *                  screen itself, since providers refuse a chrome-extension:// origin
+ *   activeTab    — Phase 2. A temporary host grant on the tab the user invoked us from,
+ *                  which is what lets the extractor read the page WITHOUT `<all_urls>`
+ *   scripting    — inject that extractor via chrome.scripting.executeScript
+ *   contextMenus — the right-click "Clip with Annotated" entry
  *
- * Content-script injection for article text selection arrives in Phase 2 and will request
- * `activeTab` rather than `<all_urls>`.
+ * `activeTab` and a declarative `content_scripts` block are alternatives, not companions,
+ * and we take the former on purpose. A declared content script needs match patterns, and
+ * the only pattern that covers "any news article" is `<all_urls>` — which un-ticks the
+ * scoped-host-permissions box in CHECKLIST.md §4 and shows the user a scary install
+ * warning, to buy an ambient capability we need for a few hundred milliseconds.
+ *
+ * The cost of that choice is documented in `sidepanel/capture/useCapture.ts`: Chrome
+ * grants `activeTab` on an action click, a context-menu click, or a keyboard shortcut —
+ * NOT on a click inside the side panel — and revokes it on navigation. The right-click
+ * entry exists to cover exactly that gap.
  */
 
 /**
@@ -51,7 +63,15 @@ export function buildManifest(supabaseUrl: string | undefined) {
     // half is only needed to publish to the Web Store; losing it costs nothing before
     // then, but it would change the ID, so keep it.
     key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtqQYKR4TPArbqirr6/ckWp/OKbhy+AZ10T7BSZYaGkXIBJX2pSxjNvBw25HQeOIby/Cma8qpPPzLS+qJhNk4cbtczaz5wZjbAAquo03dz0SqqXDMymSqoNy4Nm82JFOe4Bmd1JdaaMykAss2/x2fME8OjczzV9QhGcP1KUafybbMcFdu851jI5uuakUoPytXPvSMLdRTpoErYNZJpMA53b9hcri7T8u88Ei8mTcnqbIdouTvMYFP9OxyqUvS3nKi3vJ77wq1aYRwXfBi+g8T8NFWImTjHA6kAv6+aeGUX5yHNhL/FVMVD4C6+Ta63oy/QbXQS+T/8tUASjuBl+v7QwIDAQAB',
-    permissions: ['sidePanel', 'tabs', 'storage', 'identity'],
+    permissions: [
+      'sidePanel',
+      'tabs',
+      'storage',
+      'identity',
+      'activeTab',
+      'scripting',
+      'contextMenus',
+    ],
     // MV3 requires an explicit host permission for cross-origin `fetch` from an extension
     // page, so without this every Supabase call fails CORS. Scoped to exactly one origin
     // — the spec asks for scoped host permissions, not `<all_urls>`.

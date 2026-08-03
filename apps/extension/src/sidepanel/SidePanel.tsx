@@ -2,15 +2,17 @@ import { useState } from 'react'
 import { clipModeFor, detectSource, sourceLabel, type DetectedSource } from '@annotated/shared'
 import { useActiveTab } from './useActiveTab'
 import { useSession } from './auth/useSession'
+import { useCapture } from './capture/useCapture'
 import { AuthScreen } from './AuthScreen'
+import { CapturePanel } from './CapturePanel'
 import './sidepanel.css'
 
 /**
  * The side panel.
  *
- * Phase 1 puts an auth gate in front of the Phase 0 source-detection UI. Everything past
- * the gate is unchanged; the panel still reads the active tab, still classifies it, and
- * still accepts a pasted URL. Clipping and publish are Phases 2 and 4.
+ * Phase 1 put an auth gate in front of the Phase 0 source-detection UI. Phase 2 adds the
+ * article clipping flow behind it. The panel still reads the active tab, still classifies
+ * it, and still accepts a pasted URL — unchanged. YouTube and podcast clipping is Phase 4.
  *
  * Styling here is placeholder only. Visual design is being produced separately in
  * Claude Design and will replace `sidepanel.css` wholesale.
@@ -46,12 +48,18 @@ function ClipPanel({
   error: string | null
 }) {
   const { source: tabSource, loading } = useActiveTab()
+  const capture = useCapture()
   const [pasted, setPasted] = useState('')
 
   // A pasted URL wins over the current tab — the spec offers both, and an explicit paste
   // is a stronger signal of intent than whatever tab happens to be focused.
   const pastedSource = pasted.trim() ? detectSource(normalizeInput(pasted.trim())) : null
   const active = pastedSource ?? tabSource
+
+  // A capture in hand outranks whatever the tab says. The right-click path can deliver one
+  // from a tab the user has since navigated away from, and dropping the clip because the
+  // active tab is now a YouTube page would lose work that is already done.
+  const showCapture = capture.capture !== null || active?.type === 'article'
 
   return (
     <main className="panel">
@@ -102,17 +110,25 @@ function ClipPanel({
         {pastedSource && <SourceCard source={pastedSource} />}
       </section>
 
-      <section className="panel__section">
-        <h2 className="panel__label">Next step</h2>
-        <p className="panel__muted">
-          {active && active.type !== 'unsupported'
-            ? nextStepFor(active)
-            : 'Open a YouTube video, news article, or podcast episode to begin.'}
-        </p>
-        <button className="panel__button" disabled title="Clipping arrives in Phase 2">
-          Clip
-        </button>
-      </section>
+      {showCapture ? (
+        <CapturePanel capture={capture} />
+      ) : (
+        <section className="panel__section">
+          <h2 className="panel__label">Next step</h2>
+          <p className="panel__muted">
+            {active && active.type !== 'unsupported'
+              ? nextStepFor(active)
+              : 'Open a YouTube video, news article, or podcast episode to begin.'}
+          </p>
+          <button
+            className="panel__button"
+            disabled
+            title="Video and audio clipping arrives in Phase 4"
+          >
+            Clip
+          </button>
+        </section>
+      )}
     </main>
   )
 }

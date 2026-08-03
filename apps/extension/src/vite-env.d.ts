@@ -10,6 +10,8 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string
   readonly VITE_SUPABASE_ANON_KEY: string
+  /** Origin of the deployed web app, used to build the public URL of a published clip. */
+  readonly VITE_PUBLIC_WEB_URL: string
 }
 
 interface ImportMeta {

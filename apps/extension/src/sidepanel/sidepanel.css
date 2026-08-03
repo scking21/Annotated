@@ -244,3 +244,54 @@ body {
 .card__meta dd {
   margin: 0;
 }
+
+/* --- Clipping (Phase 2). Same placeholder status as everything above. --- */
+
+.panel__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.panel__mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.panel__url {
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The confirmation view of the captured passage. Capped rather than allowed to grow:
+   a long selection would otherwise push Publish off the bottom of a narrow panel. */
+.quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--card);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field__label {
+  font-size: 11px;
+  color: var(--muted);
+}
