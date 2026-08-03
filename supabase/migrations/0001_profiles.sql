@@ -36,13 +36,18 @@ alter table public.profiles enable row level security;
 
 -- Readable by anyone, signed in or not. This is what makes annotation landing pages work
 -- for a logged-out visitor — a hard requirement, and the thing Phase 2 depends on.
-create policy "profiles are publicly readable"
+--
+-- Policy names are bare identifiers rather than quoted strings with spaces. Quoted
+-- identifiers survive a file fine but not a copy-paste through anything that applies
+-- typographic quotes, and the resulting error points at the *next* line, which sends you
+-- looking in the wrong place.
+create policy profiles_select_public
   on public.profiles for select
   using (true);
 
 -- A user may edit only their own row. There is deliberately no insert policy: rows are
 -- created by the trigger below, so a client cannot forge a profile for another user.
-create policy "users update their own profile"
+create policy profiles_update_own
   on public.profiles for update
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
