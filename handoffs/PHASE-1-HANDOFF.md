@@ -6,9 +6,13 @@ Read [PLAN.md](../PLAN.md) for the phase list and session protocol,
 [CHECKLIST.md](../CHECKLIST.md) for the authoritative spec boxes, and
 [SETUP.md](../SETUP.md) for the OAuth console walkthrough.
 
-> **Phase 1 is NOT complete.** The code is written, committed, and typechecks; the
-> backend is two dashboard toggles short of working. **Finish Phase 1 before starting
-> Phase 2.** Section 3 says exactly what is left, and it is small.
+> **Phase 1 is COMPLETE, and verified live on 2026-08-03.** Both providers sign in from
+> the side panel, the session survives a full Chrome restart, and sign-out works. See
+> **§10** for what was actually run and observed.
+>
+> Sections 3 and 4 below are kept as written on 2026-08-02 — they are the record of what
+> was blocked and why, and §10 explains what the block actually was. Do not act on §3's
+> instructions; they are history, and the diagnosis in them is wrong.
 
 ---
 
@@ -289,3 +293,156 @@ Finish Phase 1 before touching Phase 2:
 
 Then stop. Do not begin Phase 2 in the same session.
 ```
+
+---
+
+# 10. Phase 1 completion — 2026-08-03
+
+Written after the live run. Everything here was observed, not inferred.
+
+## 10.1 What actually blocked §3 — and it was not the dashboard
+
+The dashboard was innocent. **Supabase has split this provider in two, and the halves
+disagree:**
+
+| Surface | Name it uses |
+|---|---|
+| Management API **write** | `external_x_*` |
+| Management API **storage** | `external_x_*` and `external_twitter_*` exist as *separate, independent* keys |
+| `/auth/v1/settings` **report** | `twitter` |
+| `/auth/v1/authorize` **request** | `x` — `provider=twitter` 302s to `/` |
+
+The dashboard's X form writes the `x` keys; the running auth service reads the `twitter`
+keys. So all five saves on 2026-08-02 genuinely succeeded and the provider genuinely
+stayed off. **No number of retries could have fixed it.** The first PATCH this session
+reproduced the symptom exactly — HTTP 200, nothing persisted — which is what identified it.
+
+Writing **both** key sets turned it green.
+
+§3's stated diagnosis is therefore wrong on two counts, and both are worth carrying:
+
+1. *"The payload was correct — field names came from Supabase's own OpenAPI spec"* — the
+   spec section consulted was the **read** side. The write side wants `external_x_*`.
+2. *"403/1010 is an authorization refusal"* — plausible but never retested. A fresh
+   unscoped token returned **HTTP 200 on the first call**, both GET and PATCH. The token
+   was the problem; the payload was *also* the problem.
+
+**A fourth setting was missing and nobody knew.** `uri_allow_list` was the empty string and
+`site_url` was `http://localhost:3000`. After Google consent, Supabase had no allowlisted
+redirect, fell back to `SITE_URL`, and the extension's web view failed to load it — surfacing
+as Chromium's *"Authorization page could not be loaded."* That reads like a credential
+fault and is not one. It is now
+`https://dhchpefbpodogohmnhmjjohknddmedpd.chromiumapp.org/*`.
+
+## 10.2 Two real bugs found and fixed
+
+**`signIn.ts` sent `provider: 'twitter'`.** Against this project that 302s to `/`, so X
+sign-in would have failed *before* consent. Now sends `'x'`. `Provider` in supabase-js
+2.111.0 accepts both spellings, so nothing but a live check could have caught this.
+
+**The cancel-detection regex missed Chrome's actual wording.** `/cancel|closed by the
+user|did not complete/` does not match `kUserRejected` — *"The user did not approve
+access."* — so closing the consent window showed an error banner, the exact behavior the
+code's comment says it prevents. Broadened. Confirmed correct in passing: the untouched
+`kPageLoadFailure` path *did* surface as an error, which is what it should do.
+
+## 10.3 Identity linking, and the stale-profile bug it caused
+
+Signing in with X after Google produced **one** `auth.users` row, not two — Supabase links
+identities when the email matches. That link is an `UPDATE`, and 0001's trigger only fired
+on `INSERT`, so `profiles` kept the Google name and photo while the session showed X.
+0001's own comment forbids exactly this: *"they must not disagree about a name."*
+
+`supabase/migrations/0002_profile_sync.sql` fixes it — an upsert plus an
+`after update on auth.users` trigger. Two choices in it are load-bearing:
+
+- **It does not raise on `UPDATE`.** 0001 raises on an unrecognized provider, correct at
+  signup. But this trigger now fires on ordinary `auth.users` writes, and an exception
+  there aborts the write *inside* GoTrue — turning a cosmetic problem into a user who
+  cannot authenticate. It skips silently instead.
+- **A `when` guard restricts it to genuine metadata changes.** `auth.users` is written on
+  every token refresh; without the guard it would rewrite an identical row forever.
+
+**The trigger alone was not enough, and this is the trap.** It fires only when metadata
+*changes* — but the damage predated it, and re-authenticating with the same provider
+rewrites *identical* metadata, so there is nothing to react to. A one-time backfill was
+required and is appended to 0002.
+
+**`profiles.provider` still reads `google`, and that is correct.** Supabase keeps
+`app_metadata.provider` as the account's *original* provider and tracks the rest in a
+`providers` array. `sessionUserFrom()` reads the same field, so session and table now agree
+on all four values. Rewriting it to `x` would re-break the invariant in the other direction.
+**With linking on, `profiles.provider` means account origin, not most recent sign-in.**
+
+## 10.4 Verified live
+
+| Check | Result |
+|---|---|
+| `/auth/v1/settings` | `twitter: true`, `email: false`, `google: true`, nothing else |
+| Extension loads, Chrome stable | ID reads `dhchpefbpodogohmnhmjjohknddmedpd` |
+| Google sign-in from the side panel | session established |
+| `profiles` row created by the trigger | `provider google`, `display_name Corby King`, Google avatar |
+| Anonymous read of `profiles` | 200 with only the anon key — public-select RLS works |
+| Sign-out | returned the panel to the auth screen |
+| X sign-in from the side panel | session established, panel showed X handle and avatar |
+| Profile after 0002 + backfill | `Blackrow` / `@corbytheking` / `pbs.twimg.com` avatar |
+| **Full Chrome quit and reopen** | **still signed in** — `chrome.storage.local` persists |
+| `npm run typecheck` | exit 0, 3 workspaces |
+| `npm test --workspace @annotated/shared` | 14 passed, 0 failed |
+| `npm run build:extension` | `✓ built` |
+
+## 10.5 Rough edges, recorded not hidden
+
+- **The side panel had to be reopened after X sign-in.** The flow completed and the session
+  persisted, but the panel did not re-render until reopened. Known MV3 behavior — the
+  panel's JS context is torn down while the auth window holds focus. Not fatal, not fixed.
+  If the panel is closed *during* the flow, `launchWebAuthFlow`'s callback has nowhere to
+  land and the attempt is silently lost; clicking again is safe.
+- **`site_url` is still `http://localhost:3000`.** Harmless now. It becomes load-bearing in
+  Phase 2, when public landing pages need a real deployed origin.
+- **`CHECKLIST.md` had never had a single box ticked**, despite Phase 0 and Phase 1 both
+  claiming "newly ticked" deltas. The file was untouched since commit `e44da42`. Thirteen
+  boxes are now genuinely ticked; the deltas in §5 above and in the Phase 0 handoff were
+  aspirational. **Verify a claimed tick against the file, not against a handoff.**
+
+## 10.6 Checklist — actually ticked this time
+
+§2: account creation via X or Google only. §3: X sign-in, Google sign-in, no
+email/password anywhere, no third provider, OAuth from the extension surface, persistence
+across restarts, sign-out. §4: MV3 + `sidePanel`, native side panel, opens from the toolbar
+icon, scoped host permissions, works on Chrome stable.
+
+**Left unticked, deliberately:**
+
+- *Session token in `chrome.storage.session`* — unsatisfiable as written; it contradicts
+  the restart-persistence box. Reasoning is now inline in `CHECKLIST.md`.
+- *Public pages readable without an account* — the RLS mechanism is proven, but the
+  annotation landing page and feed do not exist yet. Phase 2.
+- *Unauthenticated users prompted before publishing* — publishing does not exist. Phase 2.
+- *Side panel reads the active tab's URL* — Phase 0 code, never re-confirmed in a real
+  panel this session. **One click to check; do it before trusting it.**
+
+## 10.7 Tooling note
+
+The DeepSeek free tier is **retired** — its endpoint 404s with a retirement notice, which
+also removes the only tool-capable provider in `free-llm-delegate`. OpenRouter was
+substituted (`nvidia/nemotron-3-ultra-550b-a55b:free`,
+`poolside/laguna-s-2.1:free`). Cloudflare is unusable until both `cloudflare-account-id`
+and `cloudflare-api-key` exist in the Keychain.
+
+Of seven findings the free models produced on the auth code, **one was real** (the regex).
+Two "blockers" were false — one refuted by supabase-js's own source, one by `AuthScreen.tsx`
+— and one proposed fix, disabling `autoRefreshToken`, would have broken long-lived sessions.
+The two models contradicted each other on the load-bearing claim, which is the argument for
+running two. Treat their output as hypotheses, never as findings.
+
+## 10.8 Phase 2 starts here
+
+§8's brief stands. Two additions from this session:
+
+- `apps/web` still has no Supabase client and no env file, **and** `site_url` must become a
+  real origin before OAuth-adjacent flows work from the web surface.
+- Anonymous RLS read is proven on `profiles`, so the same pattern will work for
+  `annotations` — copy `profiles_select_public` in `0001_profiles.sql`.
+
+Kickoff prompt in §9 is superseded: Phase 1 is done. Start Phase 2, and only Phase 2.

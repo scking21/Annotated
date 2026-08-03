@@ -25,10 +25,25 @@ import { supabase } from '../../lib/supabase'
  * completes consent and then fails here, check `flowType` in `lib/supabase.ts` first.
  */
 
-/** Supabase still calls the provider `twitter`; the spec and our types call it `x`. */
-const SUPABASE_PROVIDER: Record<AuthProvider, 'google' | 'twitter'> = {
+/**
+ * Supabase's provider id for X is `x`, not `twitter`. Measured 2026-08-03 against the
+ * live project, not assumed:
+ *
+ *   /auth/v1/authorize?provider=twitter  -> 302 to `/`            (rejected)
+ *   /auth/v1/authorize?provider=x        -> 302 to x.com/i/oauth2 (correct)
+ *
+ * This is worth stating because `/auth/v1/settings` still REPORTS the legacy key —
+ * it answers `"twitter": true` for an enabled X provider — so the read side and the
+ * request side disagree, and following the read side sends you to a dead end that
+ * looks like a credential fault. The same split exists in the Management API, where
+ * `external_x_*` and `external_twitter_*` are separate keys.
+ *
+ * `Provider` in supabase-js 2.111.0 accepts both spellings, so nothing here forces the
+ * choice — it has to be verified against the running project, and it was.
+ */
+const SUPABASE_PROVIDER: Record<AuthProvider, 'google' | 'x'> = {
   google: 'google',
-  x: 'twitter',
+  x: 'x',
 }
 
 export class SignInCancelled extends Error {
@@ -80,6 +95,16 @@ export async function signInWith(provider: AuthProvider): Promise<void> {
  * same way as a real error — through `runtime.lastError` with a message about the flow
  * not completing. Mapping it to `SignInCancelled` lets the panel stay quiet instead of
  * showing an error banner to someone who simply changed their mind.
+ *
+ * The wording is Chrome's, not ours, so match it loosely. Chromium's
+ * `identity_constants.cc` is the source of truth, and the string it uses when the user
+ * closes the auth window is `kUserRejected` — **"The user did not approve access."**,
+ * which matches none of the phrasings you would guess at. The patterns below are
+ * deliberately broad for that reason.
+ *
+ * Everything else there is a genuine fault worth surfacing: `kPageLoadFailure`
+ * ("Authorization page could not be loaded.") and "Invalid redirect URL." both mean the
+ * flow is misconfigured, and silencing those would hide the single most likely setup bug.
  */
 function launchWebAuthFlow(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -87,7 +112,7 @@ function launchWebAuthFlow(url: string): Promise<string> {
       const lastError = chrome.runtime.lastError
       if (lastError || !redirectUrl) {
         const message = lastError?.message ?? ''
-        if (/cancel|closed by the user|did not complete/i.test(message)) {
+        if (/cancel|did not approve|reject|closed by the user|did not complete/i.test(message)) {
           reject(new SignInCancelled())
         } else {
           reject(new Error(message || 'The sign-in window closed unexpectedly'))

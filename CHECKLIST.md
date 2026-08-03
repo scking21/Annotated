@@ -35,38 +35,44 @@ genuinely undecided.
 - [ ] Video clips must be downgraded to 240 pixels (< 480p) (SPEC)
 - [ ] Every clip links back to its original source URL (SPEC)
 - [ ] Visible "File a claim" button on every annotation (SPEC)
-- [ ] Account creation via X or Google only (SPEC)
+- [x] Account creation via X or Google only (SPEC)
 - [ ] Public-facing social feed with follow + comment (SPEC)
 - [ ] Commentary supports both text and recorded audio (SPEC)
 - [ ] Sidebar Chrome extension is the primary surface (SPEC)
 
 ## 3. Auth & Accounts
 
-- [ ] X (Twitter) OAuth sign-in flow (SPEC)
-- [ ] Google OAuth sign-in flow (SPEC)
-- [ ] **No** email/password flow anywhere in the product (SPEC — "No email/password flow required")
-- [ ] No third auth provider is offered — X and Google **only** (SPEC)
-- [ ] OAuth completes from the extension surface, not only from the web app — MV3 side panels cannot host a third-party OAuth iframe, so the flow must round-trip through `chrome.identity.launchWebAuthFlow` or a hosted callback page (IMPLIED)
-- [ ] Auth state persists across browser restarts (IMPLIED)
+- [x] X (Twitter) OAuth sign-in flow (SPEC)
+- [x] Google OAuth sign-in flow (SPEC)
+- [x] **No** email/password flow anywhere in the product (SPEC — "No email/password flow required")
+- [x] No third auth provider is offered — X and Google **only** (SPEC)
+- [x] OAuth completes from the extension surface, not only from the web app — MV3 side panels cannot host a third-party OAuth iframe, so the flow must round-trip through `chrome.identity.launchWebAuthFlow` or a hosted callback page (IMPLIED)
+- [x] Auth state persists across browser restarts (IMPLIED)
 - [ ] Session token stored in `chrome.storage.session` or an httpOnly cookie — never `localStorage` (IMPLIED)
+  - **Unticked on purpose, and not fixable as written.** This box and "Auth state persists
+    across browser restarts" above cannot both hold: `chrome.storage.session` is in-memory
+    and cleared on restart. Resolved in Phase 1 in favour of `chrome.storage.local` — the
+    extension's private area, unreadable by any web page. The clause that actually matters,
+    *never `localStorage`*, is satisfied and was verified. Left unticked rather than
+    silently redefining the box.
 - [ ] Unauthenticated users are prompted to sign in before publishing (IMPLIED)
-- [ ] Sign-out clears the session and returns the side panel to the auth screen (IMPLIED)
+- [x] Sign-out clears the session and returns the side panel to the auth screen (IMPLIED)
 - [ ] Public pages (annotation landing, feed) are readable **without** an account (IMPLIED)
 
 ## 4. Chrome Sidebar Extension (MV3 side panel)
 
-- [ ] `manifest.json` is Manifest V3 and declares the `sidePanel` permission (IMPLIED)
-- [ ] Extension opens in Chrome's **native side panel** — not a popup, not an injected overlay, not a separate window (SPEC)
-- [ ] Side panel opens from the toolbar icon (IMPLIED)
+- [x] `manifest.json` is Manifest V3 and declares the `sidePanel` permission (IMPLIED)
+- [x] Extension opens in Chrome's **native side panel** — not a popup, not an injected overlay, not a separate window (SPEC)
+- [x] Side panel opens from the toolbar icon (IMPLIED)
 - [ ] Side panel reads the active tab's URL and offers it as the clip candidate — "use the page they're already on" (SPEC)
 - [ ] Side panel accepts a **pasted URL** as an alternative source (SPEC)
 - [ ] Side panel prompts for clip **start and end** for video and audio sources (SPEC)
 - [ ] Side panel captures the user's **text selection** for news articles (SPEC)
 - [ ] A **Publish** action generates the landing page and posts to the feed (SPEC — "Publish" appears in the page's mock UI)
 - [ ] Side panel renders correctly on youtube.com, news sites, and podcast pages without CSP violations (IMPLIED)
-- [ ] Host permissions are scoped, not `<all_urls>` unless genuinely required (IMPLIED)
+- [x] Host permissions are scoped, not `<all_urls>` unless genuinely required (IMPLIED)
 - [ ] Clip generation survives service-worker termination — long jobs are handed to the backend, not held in the worker (IMPLIED)
-- [ ] Works on Chrome **stable** (IMPLIED)
+- [x] Works on Chrome **stable** (IMPLIED)
 - [ ] Side panel state survives tab switches without losing an in-progress clip (IMPLIED)
 
 ## 5. Clipping Engine
