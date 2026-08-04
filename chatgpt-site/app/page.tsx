@@ -55,7 +55,7 @@ const journey = [
 const sources = [
   { icon: <CirclePlay size={18} />, label: 'YouTube', detail: 'Up to 90s · 240p', tone: 'rose' },
   { icon: <FileText size={18} />, label: 'News articles', detail: 'Highlight + metadata', tone: 'blue' },
-  { icon: <Podcast size={18} />, label: 'Podcasts', detail: '90s audio segments · Apple + Spotify', tone: 'lavender' },
+  { icon: <Podcast size={18} />, label: 'Podcasts', detail: 'Up to 90 seconds · Apple + Spotify', tone: 'lavender' },
   { icon: <ImageIcon size={18} />, label: 'Screenshots', detail: 'Capture a visible region · source attached', tone: 'sky' },
 ];
 
@@ -330,8 +330,8 @@ function SourceCoverage() {
   const cases = [
     { id: 'youtube', label: 'YouTube', detail: '240p video · 0:14–1:02', url: 'https://www.youtube.com/watch?v=annotated-demo', icon: <CirclePlay size={15} />, tone: 'rose' },
     { id: 'x', label: 'X', detail: 'Post linked to x.com', url: 'https://x.com', icon: <X size={15} />, tone: 'ink' },
-    { id: 'apple', label: 'Apple Podcasts', detail: '90-second audio clip', url: 'https://podcasts.apple.com', icon: <Podcast size={15} />, tone: 'lavender' },
-    { id: 'spotify', label: 'Spotify', detail: '90-second audio clip', url: 'https://open.spotify.com', icon: <Radio size={15} />, tone: 'green' },
+    { id: 'apple', label: 'Apple Podcasts', detail: 'Up to 90 seconds', url: 'https://podcasts.apple.com', icon: <Podcast size={15} />, tone: 'lavender' },
+    { id: 'spotify', label: 'Spotify', detail: 'Up to 90 seconds', url: 'https://open.spotify.com', icon: <Radio size={15} />, tone: 'green' },
   ];
 
   return <section className="coverage-section" id="requirements">
