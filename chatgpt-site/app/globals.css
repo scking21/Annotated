@@ -275,6 +275,55 @@ a { color: inherit; text-decoration: none; }
 
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 #e582ae55; } 50% { box-shadow: 0 0 0 6px #e582ae00; } }
 
+.capture-modes { flex-wrap: wrap; }
+.audio-source-row { display: flex; align-items: center; gap: 6px; color: #8178a0; font: 9px var(--mono); margin: 2px 0 8px; }
+.audio-source-row svg { color: #c47baa; }
+.audio-source-row select { min-width: 0; margin-left: auto; border: 1px solid #dfd9ee; border-radius: 5px; padding: 5px 6px; color: #625680; background: #fff; font: 9px var(--mono); }
+.audio-clip-range { height: 14px; position: relative; display: flex; align-items: center; gap: 4px; margin: -4px 0 4px; }
+.audio-clip-range::before { content: ''; position: absolute; left: 0; right: 0; height: 4px; border-radius: 5px; background: linear-gradient(90deg, #efb2d1 0 67%, #ded9eb 67%); }
+.audio-clip-range span { position: relative; z-index: 1; width: 7px; height: 7px; border: 2px solid #fff; border-radius: 50%; background: #c27fae; box-shadow: 0 1px 3px #6b5ca955; }
+.audio-clip-range span:first-child { margin-left: 4px; }
+.audio-clip-range span:nth-child(2) { margin-left: auto; margin-right: 29%; }
+.screenshot-capture { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; padding: 14px 11px; margin-bottom: 12px; border: 1px solid #dbe5f6; border-radius: 8px; color: #6e83ae; background: #f2f7ff; }
+.screenshot-capture > div { min-width: 0; }
+.screenshot-capture strong, .screenshot-capture span { display: block; }
+.screenshot-capture strong { color: #53688e; font-size: 10px; }
+.screenshot-capture span { color: #93a1bd; font: 8px/1.35 var(--mono); margin-top: 3px; }
+.screenshot-capture button { display: inline-flex; align-items: center; gap: 4px; padding: 7px 8px; border-radius: 5px; color: #fff; background: #6d88bd; font-size: 9px; }
+.prompt-field { display: block; padding: 7px 0 1px; border-top: 1px solid #f0eff6; }
+.prompt-field span { display: block; color: #aaa5ba; font: 8px var(--mono); letter-spacing: .05em; }
+.prompt-field input { width: 100%; margin-top: 4px; border: 0; outline: 0; color: #685c86; background: transparent; font: 10px var(--serif); }
+.commentary-actions { gap: 6px; flex-wrap: wrap; }
+.upload-button { cursor: pointer; }
+.upload-button input { display: none; }
+.share-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; margin-top: 8px; border-top: 1px solid #f0eff6; }
+.share-row label { display: inline-flex; align-items: center; gap: 5px; color: #928ca8; font: 8px var(--mono); }
+.share-row input { accent-color: #514287; }
+.x-share-button, .x-conversation-row button { display: inline-flex; align-items: center; gap: 4px; color: #fff; background: #17152e; border-radius: 5px; padding: 6px 8px; font: 8px var(--mono); }
+.x-conversation-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eeedf4; }
+.x-conversation-row > span { display: inline-flex; align-items: center; gap: 4px; color: #9690a8; font: 8px var(--mono); }
+.x-conversation-row > span svg { color: #17152e; }
+.coverage-section { display: grid; grid-template-columns: .72fr 1.28fr; gap: 9vw; padding: 148px 10.4vw; color: var(--ink); background: #f0effb; }
+.coverage-heading h2 { color: #29234d; font: 400 clamp(41px, 4.7vw, 69px)/.93 var(--serif); letter-spacing: -3px; margin: 25px 0 19px; }
+.coverage-heading h2 em { color: #a485ca; }
+.coverage-heading p { max-width: 320px; color: #827e99; font-size: 13px; line-height: 1.65; margin: 0; }
+.coverage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: center; }
+.coverage-card { padding: 16px; border: 1px solid #dedbea; border-radius: 10px; background: #fbfbff; box-shadow: 0 12px 30px #766da10d; }
+.coverage-card__top { display: flex; align-items: center; gap: 9px; }
+.coverage-card__top > div { min-width: 0; }
+.coverage-card__top strong, .coverage-card__top span { display: block; }
+.coverage-card__top strong { color: #4b4568; font-size: 11px; }
+.coverage-card__top div span { color: #9691a8; font: 8px var(--mono); margin-top: 4px; }
+.coverage-source-icon { width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 8px; }
+.coverage-source-icon.rose { color: #b15c8a; background: #ffe4f1; }
+.coverage-source-icon.ink { color: #fff; background: #17152e; }
+.coverage-source-icon.lavender { color: #8269b0; background: #eee7ff; }
+.coverage-source-icon.green { color: #4a9a73; background: #e2f5eb; }
+.coverage-source-link { display: flex; align-items: center; gap: 4px; color: #8d87a6; font: 8px var(--mono); margin: 13px 0 10px; }
+.coverage-source-link svg:last-child { margin-left: auto; }
+.coverage-claim-button { display: inline-flex; align-items: center; gap: 5px; width: 100%; justify-content: center; padding: 8px; border: 1px solid #efc4d8; border-radius: 5px; color: #bd638d; background: #fff7fb; font: 9px var(--mono); }
+.coverage-claim-button.disputed { color: #4e8b7c; border-color: #c7e6dc; background: #eff9f5; }
+
 @media (max-width: 1080px) {
   .hero-section { grid-template-columns: .82fr 1.18fr; }
   .hero-copy { padding-left: 7vw; }
@@ -305,6 +354,7 @@ a { color: inherit; text-decoration: none; }
   .signal-strip > div:last-child { border-bottom: 0; }
   .section-block { padding: 92px 25px; }
   .sources-section, .feed-section { grid-template-columns: 1fr; gap: 46px; }
+  .coverage-section { grid-template-columns: 1fr; gap: 46px; padding: 92px 25px; }
   .journey-heading { display: block; }
   .journey-grid { grid-template-columns: 1fr 1fr; margin-top: 45px; }
   .journey-step:nth-child(3n) { border-right: 1px solid #d8d5e7; }
@@ -329,7 +379,8 @@ a { color: inherit; text-decoration: none; }
   .hero-image, .hero-image-wash { width: 100%; right: 0; height: 350px; border-radius: 0; }
   .chrome-sidebar { width: calc(100% - 28px); right: 14px; top: 35px; }
   .floating-label { display: none; }
-  .section-intro h2, .journey-heading h2, .feed-copy h2 { font-size: 48px; }
+  .section-intro h2, .journey-heading h2, .feed-copy h2, .coverage-heading h2 { font-size: 48px; }
+  .coverage-grid { grid-template-columns: 1fr; }
   .journey-grid { grid-template-columns: 1fr; }
   .journey-step, .journey-step:nth-child(2n), .journey-step:nth-child(2n + 2), .journey-step:nth-child(3n + 2), .journey-step:nth-child(3n + 3) { min-height: 120px; padding: 20px 0; border-right: 0; }
   .annotation-quote { font-size: 20px; }

@@ -11,18 +11,22 @@ import {
   FileText,
   Globe2,
   Highlighter,
+  Image as ImageIcon,
   Link2,
   Menu,
   MessageCircle,
   Mic,
   MoreHorizontal,
   Pause,
+  Podcast,
   Play,
   Radio,
   Search,
+  Share2,
   ShieldAlert,
   Sparkles,
   SquarePen,
+  Upload,
   Users,
   Video,
   X,
@@ -31,8 +35,11 @@ import {
 const neonSource = '/annotated-neon-source.png';
 
 type SidebarTab = 'clip' | 'library' | 'feed';
-type CaptureMode = 'video' | 'text' | 'audio';
+type CaptureMode = 'video' | 'text' | 'audio' | 'screenshot';
 type AuthProvider = 'X' | 'Google' | null;
+
+const MAX_CLIP_SECONDS = 90;
+const YOUTUBE_OUTPUT_HEIGHT = 240;
 
 const sourceUrl = 'https://www.youtube.com/watch?v=annotated-demo';
 
@@ -41,14 +48,15 @@ const journey = [
   ['02', 'Pick a source', 'Paste a URL or use the page already open.'],
   ['03', 'Choose what to clip', 'Set the moment or highlight the passage.'],
   ['04', 'Generate the clip', 'Create a public landing page that keeps the source attached.'],
-  ['05', 'Add commentary', 'Write a note or record the thought out loud.'],
+  ['05', 'Answer the prompt + add commentary', 'Respond in text, record audio, or attach an audio file.'],
   ['06', 'Browse the feed', 'Follow people, discover context, and join the conversation.'],
 ];
 
 const sources = [
   { icon: <CirclePlay size={18} />, label: 'YouTube', detail: 'Up to 90s · 240p', tone: 'rose' },
   { icon: <FileText size={18} />, label: 'News articles', detail: 'Highlight + metadata', tone: 'blue' },
-  { icon: <Radio size={18} />, label: 'Podcasts', detail: '90s audio segments', tone: 'lavender' },
+  { icon: <Podcast size={18} />, label: 'Podcasts', detail: '90s audio segments · Apple + Spotify', tone: 'lavender' },
+  { icon: <ImageIcon size={18} />, label: 'Screenshots', detail: 'Capture a visible region · source attached', tone: 'sky' },
 ];
 
 export default function App() {
@@ -61,6 +69,10 @@ export default function App() {
   const [claimFiled, setClaimFiled] = useState(false);
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState(['The context around this is so good.']);
+  const [userPrompt, setUserPrompt] = useState('What should someone notice about this moment?');
+  const [audioFileName, setAudioFileName] = useState('');
+  const [shareToX, setShareToX] = useState(true);
+  const [sharedToX, setSharedToX] = useState(false);
   const [authProvider, setAuthProvider] = useState<AuthProvider>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -129,10 +141,18 @@ export default function App() {
               setCaptureMode={setCaptureMode}
               commentary={commentary}
               setCommentary={setCommentary}
+              userPrompt={userPrompt}
+              setUserPrompt={setUserPrompt}
               isRecording={isRecording}
               setIsRecording={setIsRecording}
+              audioFileName={audioFileName}
+              setAudioFileName={setAudioFileName}
               published={published}
               onPublish={publishCommentary}
+              shareToX={shareToX}
+              setShareToX={setShareToX}
+              sharedToX={sharedToX}
+              setSharedToX={setSharedToX}
               followed={followed}
               setFollowed={setFollowed}
             />
@@ -189,8 +209,12 @@ export default function App() {
             comment={comment}
             setComment={setComment}
             onSubmitComment={submitComment}
+            sharedToX={sharedToX}
+            setSharedToX={setSharedToX}
           />
         </section>
+
+        <SourceCoverage />
 
         <section className="final-cta">
           <div className="final-cta-orb" />
@@ -219,10 +243,18 @@ function ChromeSidebar({
   setCaptureMode,
   commentary,
   setCommentary,
+  userPrompt,
+  setUserPrompt,
   isRecording,
   setIsRecording,
+  audioFileName,
+  setAudioFileName,
   published,
   onPublish,
+  shareToX,
+  setShareToX,
+  sharedToX,
+  setSharedToX,
   followed,
   setFollowed,
 }: {
@@ -232,10 +264,18 @@ function ChromeSidebar({
   setCaptureMode: (mode: CaptureMode) => void;
   commentary: string;
   setCommentary: (value: string) => void;
+  userPrompt: string;
+  setUserPrompt: (value: string) => void;
   isRecording: boolean;
   setIsRecording: (value: boolean) => void;
+  audioFileName: string;
+  setAudioFileName: (value: string) => void;
   published: boolean;
   onPublish: (event: FormEvent<HTMLFormElement>) => void;
+  shareToX: boolean;
+  setShareToX: (value: boolean) => void;
+  sharedToX: boolean;
+  setSharedToX: (value: boolean) => void;
   followed: boolean;
   setFollowed: (value: boolean) => void;
 }) {
@@ -246,19 +286,27 @@ function ChromeSidebar({
 
     {activeTab === 'clip' && <div className="sidebar-content">
       <div className="sidebar-intro"><div><span className="mini-eyebrow">CAPTURE THIS MOMENT</span><h3>Make it yours.</h3></div><Sparkles size={17} /></div>
-      <div className="capture-modes">{(['video', 'text', 'audio'] as CaptureMode[]).map((mode) => <button key={mode} className={captureMode === mode ? 'active' : ''} onClick={() => setCaptureMode(mode)}>{mode === 'video' ? <Video size={14} /> : mode === 'text' ? <Highlighter size={14} /> : <AudioLines size={14} />}{mode}</button>)}</div>
+      <div className="capture-modes">{(['video', 'audio', 'text', 'screenshot'] as CaptureMode[]).map((mode) => <button key={mode} className={captureMode === mode ? 'active' : ''} onClick={() => setCaptureMode(mode)}>{mode === 'video' ? <Video size={14} /> : mode === 'text' ? <Highlighter size={14} /> : mode === 'audio' ? <AudioLines size={14} /> : <ImageIcon size={14} />}{mode}</button>)}</div>
       {captureMode === 'video' && <>
         <div className="sidebar-media-preview"><img src={neonSource} alt="Selected video moment" /><div className="media-overlay" /><button className="media-play"><Play size={15} fill="currentColor" /></button><span className="media-time">0:14 → 1:02</span><span className="media-badge">240p</span></div>
         <div className="clip-control-row"><span>Clip length</span><strong>48 sec <ChevronDown size={12} /></strong></div>
         <div className="clip-range"><span /><span /><span /></div>
-        <div className="constraint-note"><Check size={12} /> Max 90 seconds · downscaled to 240p</div>
+        <div className="constraint-note"><Check size={12} /> Max {MAX_CLIP_SECONDS} seconds · YouTube output locked to {YOUTUBE_OUTPUT_HEIGHT}p</div>
       </>}
       {captureMode === 'text' && <div className="text-capture"><Highlighter size={17} /><p>“The best ideas are the ones you can finally act on.”</p><span>Highlighted passage · current page</span></div>}
-      {captureMode === 'audio' && <div className="audio-capture"><button onClick={() => setIsRecording(!isRecording)} className={isRecording ? 'recording' : ''}>{isRecording ? <Pause size={17} /> : <Mic size={17} />}</button><div><strong>{isRecording ? 'Recording commentary...' : 'Record a 90-second thought'}</strong><span>{isRecording ? 'Tap to pause' : 'Tap to start'}</span></div><span className="audio-wave"><i /><i /><i /><i /><i /></span></div>}
+      {captureMode === 'audio' && <>
+        <div className="audio-source-row"><Podcast size={15} /><span>Podcast source</span><select aria-label="Podcast source"><option>Apple Podcasts</option><option>Spotify</option></select></div>
+        <div className="audio-capture"><button onClick={() => setIsRecording(!isRecording)} className={isRecording ? 'recording' : ''}>{isRecording ? <Pause size={17} /> : <Mic size={17} />}</button><div><strong>{isRecording ? 'Recording commentary...' : 'Choose a 90-second audio clip'}</strong><span>{isRecording ? 'Tap to pause' : '0:14 → 1:30 · max 90 seconds'}</span></div><span className="audio-wave"><i /><i /><i /><i /><i /></span></div>
+        <div className="audio-clip-range"><span /><span /><span /></div>
+        <div className="constraint-note"><Check size={12} /> Apple Podcasts + Spotify clips stay linked to the source</div>
+      </>}
+      {captureMode === 'screenshot' && <div className="screenshot-capture"><ImageIcon size={18} /><div><strong>Capture the visible region</strong><span>Screenshot with the current page URL attached</span></div><button type="button"><Share2 size={13} /> Capture</button></div>}
       <form className="commentary-box" onSubmit={onPublish}>
         <div className="commentary-heading"><span>YOUR COMMENTARY</span><button type="button" onClick={() => setCommentary('')}>Clear</button></div>
+        <label className="prompt-field"><span>USER PROMPT</span><input value={userPrompt} onChange={(event) => setUserPrompt(event.target.value)} aria-label="User prompt" /></label>
         <textarea value={commentary} onChange={(event) => setCommentary(event.target.value)} aria-label="Your commentary" />
-        <div className="commentary-actions"><button type="button" className={`record-button ${isRecording ? 'recording' : ''}`} onClick={() => setIsRecording(!isRecording)}><Mic size={13} /> {isRecording ? 'Recording' : 'Record audio'}</button><button className="publish-button" type="submit">{published ? <><Check size={13} /> Published</> : <>Publish <ArrowUpRight size={13} /></>}</button></div>
+        <div className="commentary-actions"><button type="button" className={`record-button ${isRecording ? 'recording' : ''}`} onClick={() => setIsRecording(!isRecording)}><Mic size={13} /> {isRecording ? 'Recording' : 'Record audio'}</button><label className="record-button upload-button"><Upload size={13} /> {audioFileName || 'Attach audio'}<input type="file" accept="audio/*" onChange={(event) => setAudioFileName(event.target.files?.[0]?.name ?? '')} /></label><button className="publish-button" type="submit">{published ? <><Check size={13} /> Published</> : <>Publish <ArrowUpRight size={13} /></>}</button></div>
+        <div className="share-row"><label><input type="checkbox" checked={shareToX} onChange={(event) => setShareToX(event.target.checked)} /> Post this annotation to X</label><button type="button" className="x-share-button" onClick={() => setSharedToX(!sharedToX)}><X size={12} /> {sharedToX ? 'Posted to X' : 'Post to X'}</button></div>
       </form>
       <a className="sidebar-source-link" href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> Always link to source <ArrowUpRight size={12} /></a>
     </div>}
@@ -277,11 +325,30 @@ function MiniFeedItem({ initials, name, title, color }: { initials: string; name
   return <div className="mini-feed-item"><div className={`mini-avatar ${color}`}>{initials}</div><div><strong>{name}</strong><span>{title}</span><small>2m ago · <MessageCircle size={11} /> 4</small></div><MoreHorizontal size={14} /></div>;
 }
 
-function AnnotationCard({ followed, setFollowed, claimFiled, setClaimFiled, comments, comment, setComment, onSubmitComment }: { followed: boolean; setFollowed: (value: boolean) => void; claimFiled: boolean; setClaimFiled: (value: boolean) => void; comments: string[]; comment: string; setComment: (value: string) => void; onSubmitComment: (event: FormEvent<HTMLFormElement>) => void }) {
+function SourceCoverage() {
+  const [disputed, setDisputed] = useState<string | null>(null);
+  const cases = [
+    { id: 'youtube', label: 'YouTube', detail: '240p video · 0:14–1:02', url: 'https://www.youtube.com/watch?v=annotated-demo', icon: <CirclePlay size={15} />, tone: 'rose' },
+    { id: 'x', label: 'X', detail: 'Post linked to x.com', url: 'https://x.com', icon: <X size={15} />, tone: 'ink' },
+    { id: 'apple', label: 'Apple Podcasts', detail: '90-second audio clip', url: 'https://podcasts.apple.com', icon: <Podcast size={15} />, tone: 'lavender' },
+    { id: 'spotify', label: 'Spotify', detail: '90-second audio clip', url: 'https://open.spotify.com', icon: <Radio size={15} />, tone: 'green' },
+  ];
+
+  return <section className="coverage-section" id="requirements">
+    <div className="coverage-heading"><div className="eyebrow">SOURCE-SAFE BY DESIGN</div><h2>Every page keeps<br /><em>a way to speak up.</em></h2><p>Source links and fair-use dispute controls stay visible across video, social, and podcast annotations.</p></div>
+    <div className="coverage-grid">{cases.map((item) => <article className="coverage-card" key={item.id}>
+      <div className="coverage-card__top"><span className={`coverage-source-icon ${item.tone}`}>{item.icon}</span><div><strong>{item.label}</strong><span>{item.detail}</span></div></div>
+      <a className="coverage-source-link" href={item.url} target="_blank" rel="noreferrer"><Link2 size={12} /> Always link to source <ArrowUpRight size={11} /></a>
+      <button className={`coverage-claim-button ${disputed === item.id ? 'disputed' : ''}`} onClick={() => setDisputed(disputed === item.id ? null : item.id)}><ShieldAlert size={13} /> {disputed === item.id ? 'Dispute submitted' : 'Dispute fair use'}</button>
+    </article>)}</div>
+  </section>;
+}
+
+function AnnotationCard({ followed, setFollowed, claimFiled, setClaimFiled, comments, comment, setComment, onSubmitComment, sharedToX, setSharedToX }: { followed: boolean; setFollowed: (value: boolean) => void; claimFiled: boolean; setClaimFiled: (value: boolean) => void; comments: string[]; comment: string; setComment: (value: string) => void; onSubmitComment: (event: FormEvent<HTMLFormElement>) => void; sharedToX: boolean; setSharedToX: (value: boolean) => void }) {
   return <article className="annotation-card">
     <div className="annotation-card-top"><div className="annotation-author"><div className="author-avatar">JC</div><div><strong>Jason Calacanis <BadgeCheck size={13} /></strong><span>@jason · 2 min ago</span></div></div><button className={`follow-button ${followed ? 'followed' : ''}`} onClick={() => setFollowed(!followed)}>{followed ? <><Check size={12} /> Following</> : <>Follow</>}</button></div>
     <div className="annotation-media"><img src={neonSource} alt="A saved neon-lit moment" /><div className="media-overlay" /><div className="annotation-media-copy"><span>ANNOTATED CLIP · 0:14 → 1:02</span><strong>The moment worth keeping.</strong></div><button className="annotation-play"><CirclePlay size={28} /></button></div>
-    <div className="annotation-body"><div className="annotation-source-row"><a href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> youtube.com/watch?v=annotated-demo <ArrowUpRight size={12} /></a><span className="source-resolution">240p</span></div><p className="annotation-quote">“The interface between ideas and action is getting dramatically shorter.”</p><p className="annotation-commentary">The best ideas are the ones you can finally act on. This is the part I want to come back to.</p><div className="annotation-actions"><span><MessageCircle size={15} /> {comments.length + 3}</span><span><Zap size={15} /> 18</span><button onClick={() => setClaimFiled(!claimFiled)} className={claimFiled ? 'claim-filed' : ''}><ShieldAlert size={14} /> {claimFiled ? 'Claim filed' : 'File a claim'}</button></div><div className="comment-thread">{comments.slice(0, 2).map((item, index) => <div className="thread-comment" key={`${item}-${index}`}><div className="thread-avatar">{index === 0 ? 'LK' : 'DF'}</div><div><strong>{index === 0 ? 'Lina Khan' : 'David Friedberg'}</strong><p>{item}</p></div></div>)}<form className="comment-form" onSubmit={onSubmitComment}><div className="thread-avatar self">a</div><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add to the conversation..." aria-label="Add to the conversation" /><button type="submit"><ArrowUpRight size={14} /></button></form></div></div>
+    <div className="annotation-body"><div className="annotation-source-row"><a href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> youtube.com/watch?v=annotated-demo <ArrowUpRight size={12} /></a><span className="source-resolution">240p</span></div><p className="annotation-quote">“The interface between ideas and action is getting dramatically shorter.”</p><p className="annotation-commentary">The best ideas are the ones you can finally act on. This is the part I want to come back to.</p><div className="annotation-actions"><span><MessageCircle size={15} /> {comments.length + 3}</span><span><Zap size={15} /> 18</span><button onClick={() => setClaimFiled(!claimFiled)} className={claimFiled ? 'claim-filed' : ''}><ShieldAlert size={14} /> {claimFiled ? 'Dispute submitted' : 'Dispute fair use'}</button></div><div className="x-conversation-row"><span><X size={13} /> X conversation · comments open</span><button onClick={() => setSharedToX(!sharedToX)}><Share2 size={12} /> {sharedToX ? 'Posted to X' : 'Post to X'}</button></div><div className="comment-thread">{comments.slice(0, 2).map((item, index) => <div className="thread-comment" key={`${item}-${index}`}><div className="thread-avatar">{index === 0 ? 'LK' : 'DF'}</div><div><strong>{index === 0 ? 'Lina Khan' : 'David Friedberg'}</strong><p>{item}</p></div></div>)}<form className="comment-form" onSubmit={onSubmitComment}><div className="thread-avatar self">a</div><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add to the conversation..." aria-label="Add to the conversation" /><button type="submit"><ArrowUpRight size={14} /></button></form></div></div>
   </article>;
 }
 
