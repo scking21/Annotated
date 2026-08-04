@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="surface" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#91b7ec"/>
+      <stop offset="0.52" stop-color="#9b86d5"/>
+      <stop offset="1" stop-color="#e9a9d1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(31 24) rotate(47) scale(90)">
+      <stop stop-color="#fff" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#4e4f86" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="31" fill="url(#surface)" filter="url(#shadow)"/>
+  <rect x="6" y="6" width="116" height="116" rx="31" fill="url(#glow)"/>
+  <path d="M35 82.5c0-16.1 9.8-27 24.1-27 6.9 0 12.6 2.2 16.3 6.6V57h11v39H75.4v-6.1c-3.8 4.9-9.3 7.6-16.7 7.6C44.5 97.5 35 89.1 35 82.5Zm11.5-.4c0 7.4 5.2 12.1 12.5 12.1 7.1 0 12.1-4.9 12.1-12.1 0-7.2-5-12.1-12.1-12.1-7.3 0-12.5 4.7-12.5 12.1Z" fill="#fff"/>
+  <path d="M84 31.5 87.2 38l6.5 3.2-6.5 3.3L84 51l-3.2-6.5-6.5-3.3 6.5-3.2L84 31.5Z" fill="#fff" fill-opacity=".95"/>
+</svg>
