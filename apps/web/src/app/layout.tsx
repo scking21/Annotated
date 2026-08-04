@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { siteOrigin } from '@/lib/supabase'
 import './globals.css'
+import './dashboard.css'
 
 export const metadata: Metadata = {
   // Required for social unfurling, and easy to omit without noticing.
