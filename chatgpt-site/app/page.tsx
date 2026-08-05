@@ -67,6 +67,7 @@ export default function App() {
   const [published, setPublished] = useState(false);
   const [followed, setFollowed] = useState(false);
   const [claimFiled, setClaimFiled] = useState(false);
+  const [claimDialogOpen, setClaimDialogOpen] = useState(false);
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState(['The context around this is so good.']);
   const [userPrompt, setUserPrompt] = useState('What should someone notice about this moment?');
@@ -155,6 +156,10 @@ export default function App() {
               setSharedToX={setSharedToX}
               followed={followed}
               setFollowed={setFollowed}
+              claimFiled={claimFiled}
+              setClaimFiled={setClaimFiled}
+              claimDialogOpen={claimDialogOpen}
+              setClaimDialogOpen={setClaimDialogOpen}
             />
           </div>
         </section>
@@ -257,6 +262,10 @@ function ChromeSidebar({
   setSharedToX,
   followed,
   setFollowed,
+  claimFiled,
+  setClaimFiled,
+  claimDialogOpen,
+  setClaimDialogOpen,
 }: {
   activeTab: SidebarTab;
   setActiveTab: (tab: SidebarTab) => void;
@@ -278,6 +287,10 @@ function ChromeSidebar({
   setSharedToX: (value: boolean) => void;
   followed: boolean;
   setFollowed: (value: boolean) => void;
+  claimFiled: boolean;
+  setClaimFiled: (value: boolean) => void;
+  claimDialogOpen: boolean;
+  setClaimDialogOpen: (value: boolean) => void;
 }) {
   return <div className="chrome-sidebar">
     <div className="sidebar-chrome-bar"><div className="sidebar-brand"><span className="sidebar-brand-mark">a</span> annotated</div><div className="sidebar-window-actions"><span /><span /><span /></div></div>
@@ -309,6 +322,16 @@ function ChromeSidebar({
         <div className="share-row"><label><input type="checkbox" checked={shareToX} onChange={(event) => setShareToX(event.target.checked)} /> Post this annotation to X</label><button type="button" className="x-share-button" onClick={() => setSharedToX(!sharedToX)}><X size={12} /> {sharedToX ? 'Posted to X' : 'Post to X'}</button></div>
       </form>
       <a className="sidebar-source-link" href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> Always link to source <ArrowUpRight size={12} /></a>
+      <div className="sidebar-claim-block">
+        <button className={`sidebar-claim-button ${claimFiled ? 'filed' : ''}`} type="button" onClick={() => setClaimDialogOpen(true)} aria-haspopup="dialog"><ShieldAlert size={13} /> {claimFiled ? 'Claim filed' : 'File a claim'}</button>
+        <span>Dispute fair use breaches on this annotation.</span>
+      </div>
+      {claimDialogOpen && <div className="sidebar-claim-dialog" role="dialog" aria-modal="true" aria-labelledby="sidebar-claim-title">
+        <div className="sidebar-claim-dialog__head"><strong id="sidebar-claim-title">File a claim</strong><button type="button" onClick={() => setClaimDialogOpen(false)} aria-label="Close claim dialog"><X size={14} /></button></div>
+        <p>Demo only — a production review form would collect your contact details and description of the fair-use breach.</p>
+        <dl><dt>Original source</dt><dd>youtube.com/watch?v=annotated-demo</dd><dt>Annotation</dt><dd>Published from this sidebar</dd></dl>
+        <button type="button" className="sidebar-claim-submit" onClick={() => { setClaimFiled(true); setClaimDialogOpen(false); }}>Submit demo claim</button>
+      </div>}
     </div>}
 
     {activeTab === 'library' && <div className="sidebar-content library-content"><div className="sidebar-intro"><div><span className="mini-eyebrow">YOUR LIBRARY</span><h3>Keep the signal.</h3></div><Search size={17} /></div><LibraryItem type="video" title="The moment worth keeping" source="youtube.com · 48 sec" image /><LibraryItem type="text" title="A note on attention" source="current page · highlighted" /><LibraryItem type="audio" title="Why this resonated" source="annotated audio · 32 sec" /><button className="sidebar-outline-button"><SquarePen size={14} /> Add from a URL</button></div>}
@@ -339,7 +362,8 @@ function SourceCoverage() {
     <div className="coverage-grid">{cases.map((item) => <article className="coverage-card" key={item.id}>
       <div className="coverage-card__top"><span className={`coverage-source-icon ${item.tone}`}>{item.icon}</span><div><strong>{item.label}</strong><span>{item.detail}</span></div></div>
       <a className="coverage-source-link" href={item.url} target="_blank" rel="noreferrer"><Link2 size={12} /> Always link to source <ArrowUpRight size={11} /></a>
-      <button className={`coverage-claim-button ${disputed === item.id ? 'disputed' : ''}`} onClick={() => setDisputed(disputed === item.id ? null : item.id)}><ShieldAlert size={13} /> {disputed === item.id ? 'Dispute submitted' : 'Dispute fair use'}</button>
+      <span className="coverage-claim-hint">Dispute fair use breaches on this source.</span>
+      <button className={`coverage-claim-button ${disputed === item.id ? 'disputed' : ''}`} aria-label={`File a claim to dispute fair use for ${item.label}`} onClick={() => setDisputed(disputed === item.id ? null : item.id)}><ShieldAlert size={13} /> {disputed === item.id ? 'Claim submitted' : 'File a claim'}</button>
     </article>)}</div>
   </section>;
 }
@@ -348,7 +372,7 @@ function AnnotationCard({ followed, setFollowed, claimFiled, setClaimFiled, comm
   return <article className="annotation-card">
     <div className="annotation-card-top"><div className="annotation-author"><div className="author-avatar">JC</div><div><strong>Jason Calacanis <BadgeCheck size={13} /></strong><span>@jason · 2 min ago</span></div></div><button className={`follow-button ${followed ? 'followed' : ''}`} onClick={() => setFollowed(!followed)}>{followed ? <><Check size={12} /> Following</> : <>Follow</>}</button></div>
     <div className="annotation-media"><img src={neonSource} alt="A saved neon-lit moment" /><div className="media-overlay" /><div className="annotation-media-copy"><span>ANNOTATED CLIP · 0:14 → 1:02</span><strong>The moment worth keeping.</strong></div><button className="annotation-play"><CirclePlay size={28} /></button></div>
-    <div className="annotation-body"><div className="annotation-source-row"><a href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> youtube.com/watch?v=annotated-demo <ArrowUpRight size={12} /></a><span className="source-resolution">240p</span></div><p className="annotation-quote">“The interface between ideas and action is getting dramatically shorter.”</p><p className="annotation-commentary">The best ideas are the ones you can finally act on. This is the part I want to come back to.</p><div className="annotation-actions"><span><MessageCircle size={15} /> {comments.length + 3}</span><span><Zap size={15} /> 18</span><button onClick={() => setClaimFiled(!claimFiled)} className={claimFiled ? 'claim-filed' : ''}><ShieldAlert size={14} /> {claimFiled ? 'Dispute submitted' : 'Dispute fair use'}</button></div><div className="x-conversation-row"><span><X size={13} /> X conversation · comments open</span><button onClick={() => setSharedToX(!sharedToX)}><Share2 size={12} /> {sharedToX ? 'Posted to X' : 'Post to X'}</button></div><div className="comment-thread">{comments.slice(0, 2).map((item, index) => <div className="thread-comment" key={`${item}-${index}`}><div className="thread-avatar">{index === 0 ? 'LK' : 'DF'}</div><div><strong>{index === 0 ? 'Lina Khan' : 'David Friedberg'}</strong><p>{item}</p></div></div>)}<form className="comment-form" onSubmit={onSubmitComment}><div className="thread-avatar self">a</div><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add to the conversation..." aria-label="Add to the conversation" /><button type="submit"><ArrowUpRight size={14} /></button></form></div></div>
+    <div className="annotation-body"><div className="annotation-source-row"><a href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> youtube.com/watch?v=annotated-demo <ArrowUpRight size={12} /></a><span className="source-resolution">240p</span></div><p className="annotation-quote">“The interface between ideas and action is getting dramatically shorter.”</p><p className="annotation-commentary">The best ideas are the ones you can finally act on. This is the part I want to come back to.</p><div className="annotation-actions"><span><MessageCircle size={15} /> {comments.length + 3}</span><span><Zap size={15} /> 18</span><button onClick={() => setClaimFiled(!claimFiled)} className={claimFiled ? 'claim-filed' : ''}><ShieldAlert size={14} /> {claimFiled ? 'Claim filed' : 'File a claim'}</button></div><div className="annotation-claim-hint">Dispute fair use breaches on this annotation.</div><div className="x-conversation-row"><span><X size={13} /> X conversation · comments open</span><button onClick={() => setSharedToX(!sharedToX)}><Share2 size={12} /> {sharedToX ? 'Posted to X' : 'Post to X'}</button></div><div className="comment-thread">{comments.slice(0, 2).map((item, index) => <div className="thread-comment" key={`${item}-${index}`}><div className="thread-avatar">{index === 0 ? 'LK' : 'DF'}</div><div><strong>{index === 0 ? 'Lina Khan' : 'David Friedberg'}</strong><p>{item}</p></div></div>)}<form className="comment-form" onSubmit={onSubmitComment}><div className="thread-avatar self">a</div><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add to the conversation..." aria-label="Add to the conversation" /><button type="submit"><ArrowUpRight size={14} /></button></form></div></div>
   </article>;
 }
 

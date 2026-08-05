@@ -122,6 +122,21 @@ a { color: inherit; text-decoration: none; }
 .sidebar-source-link { display: flex; align-items: center; gap: 5px; color: #8c86a9; font-size: 9px; margin-top: 11px; }
 .sidebar-source-link svg:last-child { margin-left: auto; }
 .sidebar-source-link:hover { color: #534787; }
+.sidebar-claim-block { display: grid; gap: 5px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #eeedf5; }
+.sidebar-claim-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 35px; border: 1px solid #d78eae; border-radius: 6px; color: #a34f78; background: #fff8fc; font-size: 10px; font-weight: 700; }
+.sidebar-claim-button:hover, .sidebar-claim-button:focus-visible { border-color: #bd6d96; background: #ffeaf4; }
+.sidebar-claim-button:focus-visible { outline: 3px solid #b79de677; outline-offset: 2px; }
+.sidebar-claim-button.filed { color: #4f8379; border-color: #cbe7df; background: #eaf8f3; }
+.sidebar-claim-block > span { color: #a1748c; font: 8px/1.35 var(--mono); }
+.sidebar-claim-dialog { position: absolute; z-index: 8; left: 16px; right: 16px; bottom: 50px; padding: 13px; border: 1px solid #ddcee9; border-radius: 9px; background: #fbfaff; color: #4b4568; box-shadow: 0 18px 40px #3c2d6c35; }
+.sidebar-claim-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sidebar-claim-dialog__head strong { color: #372e58; font: 500 18px var(--serif); }
+.sidebar-claim-dialog__head button { display: grid; place-items: center; color: #9189a6; background: transparent; }
+.sidebar-claim-dialog p { color: #817a96; font-size: 9px; line-height: 1.45; }
+.sidebar-claim-dialog dl { margin: 10px 0; font-size: 8px; }
+.sidebar-claim-dialog dt { color: #a19ab4; font: 8px var(--mono); }
+.sidebar-claim-dialog dd { margin: 3px 0 8px; overflow-wrap: anywhere; color: #625980; font: 8px/1.35 var(--mono); }
+.sidebar-claim-submit { width: 100%; padding: 8px; border-radius: 5px; color: #fff; background: #514287; font-size: 9px; font-weight: 600; }
 .text-capture { padding: 18px 13px; border-radius: 8px; background: #fff3fa; border: 1px solid #f3dae9; margin-bottom: 12px; }
 .text-capture svg { color: #d275aa; margin-bottom: 9px; }
 .text-capture p { color: #503d62; font: 500 16px/1.25 var(--serif); margin: 0 0 10px; }
@@ -229,6 +244,7 @@ a { color: inherit; text-decoration: none; }
 .annotation-actions > span svg:first-child { color: #8a78be; }
 .annotation-actions > button { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #b37f97; background: transparent; font-size: 9px; }
 .annotation-actions > button:hover, .annotation-actions > button.claim-filed { color: #d05d88; }
+.annotation-claim-hint { margin-top: 8px; color: #a1748c; font: 8px var(--mono); }
 .comment-thread { padding-top: 11px; }
 .thread-comment { display: flex; gap: 8px; margin-bottom: 10px; }
 .thread-avatar { width: 22px; height: 22px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #6c5d92; background: #ebe5fb; font-size: 7px; font-weight: 700; }
@@ -321,6 +337,7 @@ a { color: inherit; text-decoration: none; }
 .coverage-source-icon.green { color: #4a9a73; background: #e2f5eb; }
 .coverage-source-link { display: flex; align-items: center; gap: 4px; color: #8d87a6; font: 8px var(--mono); margin: 13px 0 10px; }
 .coverage-source-link svg:last-child { margin-left: auto; }
+.coverage-claim-hint { display: block; margin: 10px 0 6px; color: #a1748c; font: 8px var(--mono); }
 .coverage-claim-button { display: inline-flex; align-items: center; gap: 5px; width: 100%; justify-content: center; padding: 8px; border: 1px solid #efc4d8; border-radius: 5px; color: #bd638d; background: #fff7fb; font: 9px var(--mono); }
 .coverage-claim-button.disputed { color: #4e8b7c; border-color: #c7e6dc; background: #eff9f5; }
 

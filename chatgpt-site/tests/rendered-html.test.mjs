@@ -26,6 +26,7 @@ test("server-renders the Annotated landing page", async () => {
   const html = await response.text();
   assert.match(html, /<title>Annotated — Clip the moment<\/title>/i);
   assert.match(html, /Clip the moment\./i);
+  assert.match(html, /File a claim/i);
   assert.match(html, /Dispute fair use/i);
   assert.match(html, /youtube\.com\/watch/i);
   assert.match(html, /240p/i);
@@ -47,10 +48,13 @@ test("keeps the finished site metadata and visual surface", async () => {
 
   assert.match(page, /'use client'/);
   assert.match(page, /ChromeSidebar/);
+  assert.match(page, /sidebar-claim-button/);
+  assert.match(page, /File a claim/);
   assert.match(page, /Dispute fair use/);
   assert.match(page, /SourceCoverage/);
   assert.match(page, /type="file" accept="audio\/\*"/);
   assert.match(layout, /title: "Annotated — Clip the moment"/);
   assert.match(css, /--serif/);
+  assert.match(css, /sidebar-claim-dialog/);
   assert.match(css, /final-cta/);
 });
