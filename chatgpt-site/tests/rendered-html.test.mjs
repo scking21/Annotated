@@ -46,6 +46,9 @@ test("server-renders the Annotated landing page", async () => {
   assert.match(html, /PICK A SOURCE/i);
   assert.match(html, /Paste a source URL/i);
   assert.match(html, /Generate clip &amp; landing page|Generate clip & landing page/i);
+  assert.match(html, /id="demo-video"/i);
+  assert.match(html, /aria-label="Annotated six-step user journey demo"/i);
+  assert.match(html, /\/annotated-six-step-demo\.mp4/i);
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview|SkeletonPreview/i);
 });
 
@@ -63,6 +66,7 @@ test("keeps the finished site metadata and visual surface", async () => {
   assert.match(page, /Dispute fair use/);
   assert.match(page, /SourceCoverage/);
   assert.match(page, /DemoWalkthrough/);
+  assert.match(page, /demo-video-section/);
   assert.match(page, /type="button" className={`generate-button/);
   assert.match(page, /aria-label="Clip start"/);
   assert.match(page, /type="file" accept="audio\/\*"/);

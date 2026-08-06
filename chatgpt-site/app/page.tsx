@@ -231,6 +231,21 @@ export default function App() {
 
         <DemoWalkthrough activeStep={demoStep} onRunStep={runDemoStep} clipGenerated={clipGenerated} published={published} sharedToX={sharedToX} authProvider={authProvider} />
 
+        <section className="section-block demo-video-section" id="demo-video" aria-labelledby="demo-video-heading">
+          <div className="demo-video-copy">
+            <div className="eyebrow">SEE IT END TO END</div>
+            <h2 id="demo-video-heading">The full six-step walkthrough,<br /><em>in under a minute.</em></h2>
+            <p>A hosted screen recording of the sidebar in motion — from sign-in to a live landing page and conversation on X.</p>
+            <button className="button button-dark" onClick={() => setAuthOpen(true)}>Add Annotated to Chrome <ArrowUpRight size={16} /></button>
+          </div>
+          <div className="demo-video-frame">
+            <video className="demo-video" controls playsInline poster={neonSource} preload="metadata" aria-label="Annotated six-step user journey demo">
+              <source src="/annotated-six-step-demo.mp4" type="video/mp4" />
+              Your browser does not support embedded video. <a href="/annotated-six-step-demo.mp4">Download the demo</a>.
+            </video>
+          </div>
+        </section>
+
         <section className="section-block sources-section" id="sources">
           <div className="section-intro">
             <div className="eyebrow">THE SOURCE STAYS IN FRAME</div>
