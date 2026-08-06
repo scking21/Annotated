@@ -37,6 +37,7 @@ const neonSource = '/annotated-neon-source.png';
 type SidebarTab = 'clip' | 'library' | 'feed';
 type CaptureMode = 'video' | 'text' | 'audio' | 'screenshot';
 type AuthProvider = 'X' | 'Google' | null;
+type SourceKind = 'current' | 'youtube' | 'news' | 'podcast' | 'screenshot';
 
 const MAX_CLIP_SECONDS = 90;
 const YOUTUBE_OUTPUT_HEIGHT = 240;
@@ -47,9 +48,25 @@ const journey = [
   ['01', 'Sign up with X or Google', 'A focused start. No email/password flow.'],
   ['02', 'Pick a source', 'Paste a URL or use the page already open.'],
   ['03', 'Choose what to clip', 'Set the moment or highlight the passage.'],
-  ['04', 'Generate the clip', 'Create a public landing page that keeps the source attached.'],
+  ['04', 'Generate the clip & landing page', 'Create a public landing page that keeps the source attached.'],
   ['05', 'Answer the prompt + add commentary', 'Respond in text, record audio, or attach an audio file.'],
-  ['06', 'Browse the feed', 'Follow people, discover context, and join the conversation.'],
+  ['06', 'Browse X', 'Follow people, discover annotations, and leave comments.'],
+];
+
+const sourceDefaults: Record<SourceKind, string> = {
+  current: 'https://www.youtube.com/watch?v=annotated-demo',
+  youtube: 'https://www.youtube.com/watch?v=annotated-demo',
+  news: 'https://www.theverge.com/annotated-demo',
+  podcast: 'https://podcasts.apple.com/us/podcast/annotated-demo/id123456789',
+  screenshot: 'https://www.youtube.com/watch?v=annotated-demo',
+};
+
+const sourcePickerOptions: Array<{ kind: SourceKind; label: string }> = [
+  { kind: 'current', label: 'Current tab' },
+  { kind: 'youtube', label: 'YouTube' },
+  { kind: 'news', label: 'News' },
+  { kind: 'podcast', label: 'Podcast' },
+  { kind: 'screenshot', label: 'Screenshot' },
 ];
 
 const sources = [
@@ -72,6 +89,13 @@ export default function App() {
   const [comments, setComments] = useState(['The context around this is so good.']);
   const [userPrompt, setUserPrompt] = useState('What should someone notice about this moment?');
   const [audioFileName, setAudioFileName] = useState('');
+  const [sourceKind, setSourceKind] = useState<SourceKind>('youtube');
+  const [sourceDraft, setSourceDraft] = useState(sourceUrl);
+  const [clipStart, setClipStart] = useState('0:14');
+  const [clipEnd, setClipEnd] = useState('1:02');
+  const [clipGenerated, setClipGenerated] = useState(false);
+  const [screenshotCaptured, setScreenshotCaptured] = useState(false);
+  const [demoStep, setDemoStep] = useState(1);
   const [shareToX, setShareToX] = useState(true);
   const [sharedToX, setSharedToX] = useState(false);
   const [authProvider, setAuthProvider] = useState<AuthProvider>(null);
@@ -82,6 +106,29 @@ export default function App() {
     event.preventDefault();
     if (!commentary.trim()) return;
     setPublished(true);
+    setClipGenerated(true);
+  };
+
+  const runDemoStep = (step: number) => {
+    setDemoStep(step);
+    if (step === 1) setAuthOpen(true);
+    if (step === 2) {
+      setSidebarTab('clip');
+      setSourceKind('youtube');
+    }
+    if (step === 3) {
+      setSidebarTab('clip');
+      setCaptureMode(sourceKind === 'podcast' ? 'audio' : sourceKind === 'news' ? 'text' : 'video');
+    }
+    if (step === 4) {
+      setSidebarTab('clip');
+      setClipGenerated(true);
+    }
+    if (step === 5) setSidebarTab('clip');
+    if (step === 6) {
+      setSidebarTab('feed');
+      document.getElementById('feed')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   };
 
   const submitComment = (event: FormEvent<HTMLFormElement>) => {
@@ -120,7 +167,7 @@ export default function App() {
             <p className="hero-lede">Annotated is the Chrome sidebar for saving the ideas that move you — then making them yours.</p>
             <div className="hero-actions">
               <button className="button button-dark" onClick={() => setAuthOpen(true)}>Add Annotated to Chrome <ArrowUpRight size={16} /></button>
-              <a className="text-link" href="#feed">See the public feed <ArrowUpRight size={15} /></a>
+              <a className="text-link" href="#demo" onClick={() => setDemoStep(1)}>Run the 6-step demo <ArrowUpRight size={15} /></a>
             </div>
             <div className="hero-proof">
               <span className="proof-icons"><CirclePlay size={14} /><FileText size={14} /><Radio size={14} /></span>
@@ -148,6 +195,18 @@ export default function App() {
               setIsRecording={setIsRecording}
               audioFileName={audioFileName}
               setAudioFileName={setAudioFileName}
+              sourceKind={sourceKind}
+              setSourceKind={setSourceKind}
+              sourceDraft={sourceDraft}
+              setSourceDraft={setSourceDraft}
+              clipStart={clipStart}
+              setClipStart={setClipStart}
+              clipEnd={clipEnd}
+              setClipEnd={setClipEnd}
+              clipGenerated={clipGenerated}
+              setClipGenerated={setClipGenerated}
+              screenshotCaptured={screenshotCaptured}
+              setScreenshotCaptured={setScreenshotCaptured}
               published={published}
               onPublish={publishCommentary}
               shareToX={shareToX}
@@ -169,6 +228,8 @@ export default function App() {
           <div><span className="signal-number">02</span><strong>Say what you mean</strong><span>Text or recorded commentary.</span></div>
           <div><span className="signal-number">03</span><strong>Share the context</strong><span>Every page points back to source.</span></div>
         </section>
+
+        <DemoWalkthrough activeStep={demoStep} onRunStep={runDemoStep} clipGenerated={clipGenerated} published={published} sharedToX={sharedToX} authProvider={authProvider} />
 
         <section className="section-block sources-section" id="sources">
           <div className="section-intro">
@@ -241,6 +302,41 @@ export default function App() {
   );
 }
 
+function DemoWalkthrough({ activeStep, onRunStep, clipGenerated, published, sharedToX, authProvider }: { activeStep: number; onRunStep: (step: number) => void; clipGenerated: boolean; published: boolean; sharedToX: boolean; authProvider: AuthProvider }) {
+  const [number, title, detail] = journey[activeStep - 1];
+  const statuses = [
+    authProvider ? `Signed in with ${authProvider}` : 'Choose X or Google',
+    'Current tab, URL, or source type',
+    'Set boundaries or highlight text',
+    clipGenerated ? 'Public landing page ready' : 'Ready to generate',
+    published ? 'Commentary published' : 'Text, recording, or audio file',
+    sharedToX ? 'Posted to X · comments open' : 'Browse, follow, and comment',
+  ];
+
+  return <section className="demo-section" id="demo" aria-labelledby="demo-heading">
+    <div className="demo-heading">
+      <div className="eyebrow">LIVE DEMO WALKTHROUGH</div>
+      <h2 id="demo-heading">Six steps,<br /><em>one product.</em></h2>
+      <p>Use the numbered controls to walk through the same journey a user takes in the sidebar, from sign-in to a conversation on X.</p>
+    </div>
+    <div className="demo-panel">
+      <div className="demo-step-nav" aria-label="Demo steps">
+        {journey.map(([stepNumber, stepTitle], index) => <button type="button" key={stepNumber} className={activeStep === index + 1 ? 'active' : ''} onClick={() => onRunStep(index + 1)}><span>{stepNumber}</span><strong>{stepTitle}</strong></button>)}
+      </div>
+      <div className="demo-stage">
+        <div className="demo-stage-kicker"><span>STEP {number} / 06</span><span className="demo-live-dot">LIVE DEMO</span></div>
+        <h3>{title}</h3>
+        <p>{detail}</p>
+        <div className="demo-status"><Check size={13} /><span>{statuses[activeStep - 1]}</span></div>
+        <div className="demo-stage-actions">
+          <button type="button" className="demo-primary-action" onClick={() => onRunStep(activeStep)}>{activeStep === 1 ? 'Open X / Google sign in' : activeStep === 2 ? 'Pick a source' : activeStep === 3 ? 'Choose clip boundaries' : activeStep === 4 ? (clipGenerated ? 'View landing page state' : 'Generate clip & landing page') : activeStep === 5 ? 'Add commentary' : 'Browse X feed'} <ArrowUpRight size={14} /></button>
+          {activeStep < 6 && <button type="button" className="demo-next-action" onClick={() => onRunStep(activeStep + 1)}>Next step <ArrowUpRight size={13} /></button>}
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
 function ChromeSidebar({
   activeTab,
   setActiveTab,
@@ -254,6 +350,18 @@ function ChromeSidebar({
   setIsRecording,
   audioFileName,
   setAudioFileName,
+  sourceKind,
+  setSourceKind,
+  sourceDraft,
+  setSourceDraft,
+  clipStart,
+  setClipStart,
+  clipEnd,
+  setClipEnd,
+  clipGenerated,
+  setClipGenerated,
+  screenshotCaptured,
+  setScreenshotCaptured,
   published,
   onPublish,
   shareToX,
@@ -279,6 +387,18 @@ function ChromeSidebar({
   setIsRecording: (value: boolean) => void;
   audioFileName: string;
   setAudioFileName: (value: string) => void;
+  sourceKind: SourceKind;
+  setSourceKind: (value: SourceKind) => void;
+  sourceDraft: string;
+  setSourceDraft: (value: string) => void;
+  clipStart: string;
+  setClipStart: (value: string) => void;
+  clipEnd: string;
+  setClipEnd: (value: string) => void;
+  clipGenerated: boolean;
+  setClipGenerated: (value: boolean) => void;
+  screenshotCaptured: boolean;
+  setScreenshotCaptured: (value: boolean) => void;
   published: boolean;
   onPublish: (event: FormEvent<HTMLFormElement>) => void;
   shareToX: boolean;
@@ -294,7 +414,14 @@ function ChromeSidebar({
 }) {
   return <div className="chrome-sidebar">
     <div className="sidebar-chrome-bar"><div className="sidebar-brand"><span className="sidebar-brand-mark">a</span> annotated</div><div className="sidebar-window-actions"><span /><span /><span /></div></div>
-    <div className="sidebar-context"><div className="context-favicon"><Globe2 size={14} /></div><div><strong>Current tab</strong><span>youtube.com/watch?v=...</span></div><ChevronDown size={13} /></div>
+    <div className="sidebar-context"><div className="context-favicon"><Globe2 size={14} /></div><div><strong>{sourceKind === 'current' ? 'Current tab' : sourceKind === 'youtube' ? 'YouTube' : sourceKind === 'news' ? 'News article' : sourceKind === 'podcast' ? 'Podcast episode' : 'Screenshot'}</strong><span>{sourceDraft.replace(/^https?:\/\//, '').slice(0, 29)}...</span></div><ChevronDown size={13} /></div>
+    <div className="sidebar-source-picker">
+      <span className="source-picker-label">PICK A SOURCE</span>
+      <div className="source-picker-options">
+        {sourcePickerOptions.map(({ kind, label }) => <button type="button" key={kind} className={sourceKind === kind ? 'active' : ''} onClick={() => { setSourceKind(kind); setSourceDraft(sourceDefaults[kind]); if (kind === 'podcast') setCaptureMode('audio'); if (kind === 'news') setCaptureMode('text'); if (kind === 'youtube' || kind === 'current') setCaptureMode('video'); if (kind === 'screenshot') setCaptureMode('screenshot'); }}>{label}</button>)}
+      </div>
+      <label className="source-url-field"><span>URL OR CURRENT PAGE</span><input value={sourceDraft} onChange={(event) => setSourceDraft(event.target.value)} aria-label="Paste a source URL" /></label>
+    </div>
     <div className="sidebar-tabs">{(['clip', 'library', 'feed'] as SidebarTab[]).map((tab) => <button className={activeTab === tab ? 'active' : ''} key={tab} onClick={() => setActiveTab(tab)}>{tab === 'clip' ? 'Clip' : tab === 'library' ? 'Library' : 'Feed'}{tab === 'feed' && <span className="tab-dot" />}</button>)}</div>
 
     {activeTab === 'clip' && <div className="sidebar-content">
@@ -304,6 +431,7 @@ function ChromeSidebar({
         <div className="sidebar-media-preview"><img src={neonSource} alt="Selected video moment" /><div className="media-overlay" /><button className="media-play"><Play size={15} fill="currentColor" /></button><span className="media-time">0:14 → 1:02</span><span className="media-badge">240p</span></div>
         <div className="clip-control-row"><span>Clip length</span><strong>48 sec <ChevronDown size={12} /></strong></div>
         <div className="clip-range"><span /><span /><span /></div>
+        <div className="clip-time-fields"><label>START<input value={clipStart} onChange={(event) => setClipStart(event.target.value)} aria-label="Clip start" /></label><span>→</span><label>END<input value={clipEnd} onChange={(event) => setClipEnd(event.target.value)} aria-label="Clip end" /></label></div>
         <div className="constraint-note"><Check size={12} /> Max {MAX_CLIP_SECONDS} seconds · YouTube output locked to {YOUTUBE_OUTPUT_HEIGHT}p</div>
       </>}
       {captureMode === 'text' && <div className="text-capture"><Highlighter size={17} /><p>“The best ideas are the ones you can finally act on.”</p><span>Highlighted passage · current page</span></div>}
@@ -311,9 +439,12 @@ function ChromeSidebar({
         <div className="audio-source-row"><Podcast size={15} /><span>Podcast source</span><select aria-label="Podcast source"><option>Apple Podcasts</option><option>Spotify</option></select></div>
         <div className="audio-capture"><button onClick={() => setIsRecording(!isRecording)} className={isRecording ? 'recording' : ''}>{isRecording ? <Pause size={17} /> : <Mic size={17} />}</button><div><strong>{isRecording ? 'Recording commentary...' : 'Choose a 90-second audio clip'}</strong><span>{isRecording ? 'Tap to pause' : '0:14 → 1:30 · max 90 seconds'}</span></div><span className="audio-wave"><i /><i /><i /><i /><i /></span></div>
         <div className="audio-clip-range"><span /><span /><span /></div>
+        <div className="clip-time-fields"><label>START<input value={clipStart} onChange={(event) => setClipStart(event.target.value)} aria-label="Audio clip start" /></label><span>→</span><label>END<input value={clipEnd} onChange={(event) => setClipEnd(event.target.value)} aria-label="Audio clip end" /></label></div>
         <div className="constraint-note"><Check size={12} /> Apple Podcasts + Spotify clips stay linked to the source</div>
       </>}
-      {captureMode === 'screenshot' && <div className="screenshot-capture"><ImageIcon size={18} /><div><strong>Capture the visible region</strong><span>Screenshot with the current page URL attached</span></div><button type="button"><Share2 size={13} /> Capture</button></div>}
+      {captureMode === 'screenshot' && <div className="screenshot-capture"><ImageIcon size={18} /><div><strong>Capture the visible region</strong><span>Screenshot with the current page URL attached</span></div><button type="button" onClick={() => setScreenshotCaptured(!screenshotCaptured)}>{screenshotCaptured ? <><Check size={13} /> Captured</> : <><Share2 size={13} /> Capture</>}</button></div>}
+      <button type="button" className={`generate-button ${clipGenerated ? 'generated' : ''}`} onClick={() => setClipGenerated(true)}>{clipGenerated ? <><Check size={13} /> Public landing page ready</> : <><Sparkles size={13} /> Generate clip &amp; landing page</>}</button>
+      {clipGenerated && <div className="generated-note"><BadgeCheck size={12} /> Source attached · public annotation ready to share</div>}
       <form className="commentary-box" onSubmit={onPublish}>
         <div className="commentary-heading"><span>YOUR COMMENTARY</span><button type="button" onClick={() => setCommentary('')}>Clear</button></div>
         <label className="prompt-field"><span>USER PROMPT</span><input value={userPrompt} onChange={(event) => setUserPrompt(event.target.value)} aria-label="User prompt" /></label>
@@ -321,7 +452,7 @@ function ChromeSidebar({
         <div className="commentary-actions"><button type="button" className={`record-button ${isRecording ? 'recording' : ''}`} onClick={() => setIsRecording(!isRecording)}><Mic size={13} /> {isRecording ? 'Recording' : 'Record audio'}</button><label className="record-button upload-button"><Upload size={13} /> {audioFileName || 'Attach audio'}<input type="file" accept="audio/*" onChange={(event) => setAudioFileName(event.target.files?.[0]?.name ?? '')} /></label><button className="publish-button" type="submit">{published ? <><Check size={13} /> Published</> : <>Publish <ArrowUpRight size={13} /></>}</button></div>
         <div className="share-row"><label><input type="checkbox" checked={shareToX} onChange={(event) => setShareToX(event.target.checked)} /> Post this annotation to X</label><button type="button" className="x-share-button" onClick={() => setSharedToX(!sharedToX)}><X size={12} /> {sharedToX ? 'Posted to X' : 'Post to X'}</button></div>
       </form>
-      <a className="sidebar-source-link" href={sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> Always link to source <ArrowUpRight size={12} /></a>
+      <a className="sidebar-source-link" href={sourceDraft || sourceUrl} target="_blank" rel="noreferrer"><Link2 size={13} /> Always link to source <ArrowUpRight size={12} /></a>
       <div className="sidebar-claim-block">
         <button className={`sidebar-claim-button ${claimFiled ? 'filed' : ''}`} type="button" onClick={() => setClaimDialogOpen(true)} aria-haspopup="dialog"><ShieldAlert size={13} /> {claimFiled ? 'Claim filed' : 'File a claim'}</button>
         <span>Dispute fair use breaches on this annotation.</span>
@@ -329,7 +460,7 @@ function ChromeSidebar({
       {claimDialogOpen && <div className="sidebar-claim-dialog" role="dialog" aria-modal="true" aria-labelledby="sidebar-claim-title">
         <div className="sidebar-claim-dialog__head"><strong id="sidebar-claim-title">File a claim</strong><button type="button" onClick={() => setClaimDialogOpen(false)} aria-label="Close claim dialog"><X size={14} /></button></div>
         <p>Demo only — a production review form would collect your contact details and description of the fair-use breach.</p>
-        <dl><dt>Original source</dt><dd>youtube.com/watch?v=annotated-demo</dd><dt>Annotation</dt><dd>Published from this sidebar</dd></dl>
+        <dl><dt>Original source</dt><dd>{sourceDraft || sourceUrl}</dd><dt>Annotation</dt><dd>{clipGenerated ? 'Public landing page ready' : 'Generated from this sidebar'}</dd></dl>
         <button type="button" className="sidebar-claim-submit" onClick={() => { setClaimFiled(true); setClaimDialogOpen(false); }}>Submit demo claim</button>
       </div>}
     </div>}

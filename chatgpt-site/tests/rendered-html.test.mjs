@@ -36,6 +36,16 @@ test("server-renders the Annotated landing page", async () => {
   assert.match(html, /Spotify/i);
   assert.match(html, /Screenshots/i);
   assert.match(html, /What should someone notice/i);
+  assert.match(html, /LIVE DEMO WALKTHROUGH/i);
+  assert.match(html, /Sign up with X or Google/i);
+  assert.match(html, /Pick a source/i);
+  assert.match(html, /Choose what to clip/i);
+  assert.match(html, /Generate the clip &amp; landing page|Generate the clip & landing page/i);
+  assert.match(html, /Answer the prompt \+ add commentary/i);
+  assert.match(html, /Browse X/i);
+  assert.match(html, /PICK A SOURCE/i);
+  assert.match(html, /Paste a source URL/i);
+  assert.match(html, /Generate clip &amp; landing page|Generate clip & landing page/i);
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview|SkeletonPreview/i);
 });
 
@@ -52,6 +62,9 @@ test("keeps the finished site metadata and visual surface", async () => {
   assert.match(page, /File a claim/);
   assert.match(page, /Dispute fair use/);
   assert.match(page, /SourceCoverage/);
+  assert.match(page, /DemoWalkthrough/);
+  assert.match(page, /type="button" className={`generate-button/);
+  assert.match(page, /aria-label="Clip start"/);
   assert.match(page, /type="file" accept="audio\/\*"/);
   assert.match(layout, /title: "Annotated — Clip the moment"/);
   assert.match(css, /--serif/);
